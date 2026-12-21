@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#include "rmx1931-board.dts"
+
+&mdss {
+	status = "okay";
+};
+
+&mdss_dsi0_phy {
+	vdds-supply = <&vreg_l5a_0p875>;
+	status = "okay";
+};
+
+&mdss_dsi0_out {
+	data-lanes = <0 1 2 3>;
+	remote-endpoint = <&samurai_panel_in>;
+};
+
+&mdss_dsi0 {
+	vdda-supply = <&vreg_l3c_1p2>;
+	/* Downstream dsi_panel_get_host_cfg_for_mode uses 19.2 MHz. */
+	assigned-clocks = <&dispcc DISP_CC_MDSS_BYTE0_CLK_SRC>,
+			  <&dispcc DISP_CC_MDSS_PCLK0_CLK_SRC>,
+			  <&dispcc DISP_CC_MDSS_ESC0_CLK_SRC>;
+	assigned-clock-rates = <0 0 19200000>;
+	status = "okay";
+
+	panel@0 {
+		compatible = "samsung,sofef03f-m";
+		reg = <0>;
+		vddio-supply = <&vreg_l14a_1p8>;
+		lab-supply = <&vreg_l17a_3p0>;
+		reset-gpios = <&tlmm 6 GPIO_ACTIVE_LOW>;
+		vci-gpios = <&tlmm 25 GPIO_ACTIVE_HIGH>;
+		mode-gpios = <&tlmm 152 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&samurai_te &samurai_panel_reset>;
+		pinctrl-names = "default";
+
+		port {
+			samurai_panel_in: endpoint {
+				remote-endpoint = <&mdss_dsi0_out>;
+			};
+		};
+	};
+};
+
+&tlmm {
+	samurai_te: panel-te-state {
+		pins = "gpio8";
+		function = "mdp_vsync";
+		drive-strength = <2>;
+		bias-pull-down;
+	};
+
+	samurai_panel_reset: panel-reset-state {
+		pins = "gpio6";
+		function = "gpio";
+		drive-strength = <8>;
+		bias-disable;
+	};
+};

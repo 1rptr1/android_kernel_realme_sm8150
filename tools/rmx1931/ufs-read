@@ -1,0 +1,33 @@
+#!/bin/busybox ash
+# SPDX-License-Identifier: GPL-2.0-only
+# Checksum the entire stock 24 MiB DTBO partition. Never mount or write UFS.
+bb=/bin/busybox
+result() {
+	echo "<5>RMX1931 UFS read: $*" >/dev/kmsg
+	echo "$1" >/dev/ufs-read-status
+	exit
+}
+
+expected=76f06719e642a4f2a3ecb7abe9b038fa358fb8ac10b5c116b4d93ddca256564a
+target=
+for entry in /sys/class/block/sd*/uevent; do
+	[ -r "$entry" ] || continue
+	$bb grep -qx 'PARTNAME=dtbo' "$entry" || continue
+	path=$($bb readlink -f "${entry%/uevent}")
+	case "$path" in
+		*/1d84000.*/*) ;;
+		*) continue ;;
+	esac
+	[ -z "$target" ] || result ambiguous
+	target=/dev/${path##*/}
+	size=$($bb cat "$path/size")
+done
+[ -b "$target" ] || result missing
+
+# sysfs reports size in 512-byte sectors, regardless of logical block size.
+[ "$size" = 49152 ] || result wrong-size "$target" "$size"
+hash=$($bb timeout -k 1 12 "$bb" sha256sum "$target") ||
+	result io-error "$target"
+hash=${hash%% *}
+[ "$hash" = "$expected" ] || result mismatch "$target" "$hash"
+result pass "$target" 25165824 "$hash"

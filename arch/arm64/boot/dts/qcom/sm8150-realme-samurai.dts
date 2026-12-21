@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/dts-v1/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+#include "sm8150-mtp.dts"
+#include "sm8150-realme-samurai-memory.dtsi"
+
+&{/} {
+	model = "Realme X2 Pro (RMX1931)";
+	compatible = "realme,rmx1931", "qcom,sm8150";
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+		pinctrl-0 = <&samurai_volume_keys>;
+		pinctrl-names = "default";
+
+		key-volume-up {
+			linux,code = <KEY_VOLUMEUP>;
+			gpios = <&pm8150_gpios 6 GPIO_ACTIVE_LOW>;
+			debounce-interval = <15>;
+			wakeup-source;
+		};
+
+		key-volume-down {
+			linux,code = <KEY_VOLUMEDOWN>;
+			gpios = <&pm8150_gpios 7 GPIO_ACTIVE_LOW>;
+			debounce-interval = <15>;
+			wakeup-source;
+		};
+	};
+
+	ts_1p8_supply: touchscreen-1p8-regulator {
+		compatible = "regulator-fixed";
+		regulator-name = "touchscreen-1p8";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		/* The downstream enable1v8_gpio consumer drives physical high. */
+		gpio = <&pm8150l_gpios 5 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		pinctrl-names = "default";
+		pinctrl-0 = <&samurai_touch_vio>;
+		startup-delay-us = <10000>;
+	};
+};
+
+&pm8150_gpios {
+	samurai_volume_keys: volume-keys-state {
+		pins = "gpio6", "gpio7";
+		function = "normal";
+		power-source = <1>;
+		input-enable;
+		bias-disable;
+	};
+};
+
+&pm8150l_gpios {
+	samurai_touch_vio: touch-vio-state {
+		pins = "gpio5";
+		function = "normal";
+		power-source = <0>;
+		qcom,drive-strength = <3>;
+		drive-push-pull;
+		bias-disable;
+	};
+};
+
+&vreg_l17a_3p0 {
+	regulator-min-microvolt = <3000000>;
+	regulator-max-microvolt = <3000000>;
+};
+
+/* The volume-down key is on PM8150 GPIO7, not the reference board's RESIN. */
+&pon_resin {
+	status = "disabled";
+};
+
+/* Keep MTP's UFS wiring. Both samurai overlays confirm L10A/L9A/S4A,
+ * L5A/L3C and active-low UFS_RESET (SM8150 pin 175).
+ */
+
+/* Keep unverified reference-board firmware and serial devices quiescent. */
+&gmu { status = "disabled"; };
+&gpu { status = "disabled"; };
+&remoteproc_adsp { status = "disabled"; };
+&remoteproc_cdsp { status = "disabled"; };
+&remoteproc_mpss { status = "disabled"; };
+&remoteproc_slpi { status = "disabled"; };
+&uart2 { status = "disabled"; };
+&wifi { status = "disabled"; };
+
+&qupv3_id_2 {
+	status = "okay";
+};
+
+&gpi_dma2 {
+	status = "okay";
+};
+
+&i2c17 {
+	status = "okay";
+	clock-frequency = <400000>;
+
+	touchscreen@20 {
+		compatible = "realme,rmx1931-s3706";
+		reg = <0x20>;
+		interrupts-extended = <&tlmm 122 IRQ_TYPE_LEVEL_LOW>;
+		reset-gpios = <&tlmm 54 GPIO_ACTIVE_LOW>;
+		synaptics,slots = <10>;
+		synaptics,x-max = <1079>;
+		synaptics,y-max = <2399>;
+		synaptics,strict-identity;
+
+		pinctrl-names = "default";
+		pinctrl-0 = <&samurai_ts_irq_default &samurai_ts_reset_default>;
+
+		vdd-supply = <&vreg_l17a_3p0>;
+		vio-supply = <&ts_1p8_supply>;
+	};
+};
+
+&tlmm {
+	samurai_ts_irq_default: samurai-ts-irq-default-state {
+		pins = "gpio122";
+		function = "gpio";
+		drive-strength = <8>;
+		input-enable;
+		bias-pull-up;
+	};
+
+	samurai_ts_reset_default: samurai-ts-reset-default-state {
+		pins = "gpio54";
+		function = "gpio";
+		drive-strength = <8>;
+		bias-disable;
+		output-low;
+	};
+};

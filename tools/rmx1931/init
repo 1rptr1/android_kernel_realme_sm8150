@@ -1,0 +1,217 @@
+#!/bin/busybox ash
+# SPDX-License-Identifier: GPL-2.0-only
+# RAM-only diagnostic init. No block mounts, interactive shell or ADB.
+bb=/bin/busybox
+$bb mount -t devtmpfs devtmpfs /dev
+$bb mount -t proc proc /proc
+$bb mount -t sysfs sysfs /sys
+$bb mount -t debugfs -o ro debugfs /sys/kernel/debug 2>/dev/null
+$bb mount -t configfs configfs /config
+$bb mkdir -p /sys/fs/pstore
+pstore_mount=unavailable
+$bb mount -t pstore pstore /sys/fs/pstore 2>/dev/null && pstore_mount=empty
+exec </dev/null >/dev/kmsg 2>&1
+boot_stage=init
+serial=off
+stage_stamp() { read -r uptime idle </proc/uptime; printf '%s' "${uptime:-unknown}"; }
+echo "<5>RMX1931: stage=$boot_stage t=$(stage_stamp) pstore=$pstore_mount"
+$bb ash /return-recovery timer &
+version=$($bb uname -r)
+board=$($bb tr -d '\000' </sys/firmware/devicetree/base/model)
+echo "<5>RMX1931: $version $board"
+
+# CDC ACM reports status and accepts only a fixed recovery request.
+gadget=/config/usb_gadget/samurai
+setup_serial() (
+	set -e
+	$bb mkdir -p "$gadget"
+	cd "$gadget"
+	echo 0x1d6b >idVendor
+	echo 0x0104 >idProduct
+	$bb mkdir -p strings/0x409 configs/c.1/strings/0x409 functions/acm.usb0
+	echo RMX1931-DIAG >strings/0x409/serialnumber
+	echo "Linux" >strings/0x409/manufacturer
+	echo "RMX1931 kernel diagnostic" >strings/0x409/product
+	echo "Boot status" >configs/c.1/strings/0x409/configuration
+	$bb ln -s functions/acm.usb0 configs/c.1/
+)
+if setup_serial; then
+	serial=waiting
+	$bb ash /return-recovery usb &
+fi
+
+if [ -f /display-init ]; then
+	$bb ash /display-init &
+fi
+round=0
+ufs_read=waiting
+while :; do
+	udc=absent
+	for controller in /sys/class/udc/*; do
+		[ -e "$controller/state" ] || continue
+		udc=$($bb cat "$controller/state")
+		break
+	done
+	ufs=unbound
+	for dev in /sys/bus/platform/devices/1d84000.*; do
+		[ -L "$dev/driver" ] && ufs=bound
+	done
+	disks=0
+	for disk in /sys/block/sd*; do
+		[ -e "$disk/size" ] && disks=$((disks + 1))
+	done
+	if [ -f /ufs-read ]; then
+		if [ "$ufs_read" = waiting ] && [ "$disks" -ge 6 ]; then
+			ufs_read=running
+			$bb ash /ufs-read &
+		fi
+		if [ -s /dev/ufs-read-status ]; then
+			read -r ufs_read </dev/ufs-read-status
+		fi
+	fi
+	bus=absent
+	for dev in /sys/bus/platform/devices/c80000.*; do
+		[ -e "$dev" ] || continue
+		bus=unbound
+		[ -L "$dev/driver" ] && bus=bound
+	done
+	sensor=absent
+	for dev in /sys/bus/i2c/devices/*-0020; do
+		[ -r "$dev/of_node/compatible" ] || continue
+		$bb grep -q 'realme,rmx1931-s3706' "$dev/of_node/compatible" || continue
+		sensor=unbound
+		[ -L "$dev/driver" ] && sensor=bound
+	done
+	input=absent
+	for name in /sys/class/input/input*/name; do
+		[ -r "$name" ] || continue
+		case "$($bb cat "$name")" in
+			"Synaptics S3706") input=present ;;
+		esac
+	done
+	stage=$boot_stage
+	[ "$ufs" = bound ] && stage=ufs-bound
+	[ "$stage" = ufs-bound ] && [ "$sensor" = bound ] && stage=touch-bound
+	[ "$stage" = touch-bound ] && [ "$input" = present ] && stage=init-complete
+	boot_stage=$stage
+	pstore=$pstore_mount
+	for record in /sys/fs/pstore/*; do
+		[ -e "$record" ] && pstore=present && break
+	done
+	# Only expose aggregate state. Never transmit touch coordinates.
+	report=$($bb dmesg | $bb awk '
+		BEGIN {
+			contact="unseen"; fault="none"
+			frames=0; max_contacts=0; releases=0
+		}
+		/S3706 contact detected/ { contact="seen" }
+		/S3706 startup failed/ { fault="startup" }
+		/S3706 IRQ failed/ { fault="irq" }
+		/S3706 frame error/ { fault="frame" }
+		/S3706 stats / {
+			for (i = 1; i <= NF; i++) {
+				if ($i ~ /^frames=/) {
+					split($i, field, "="); frames = field[2]
+				}
+				if ($i ~ /^max_contacts=/) {
+					split($i, field, "="); max_contacts = field[2]
+				}
+				if ($i ~ /^releases=/) {
+					split($i, field, "="); releases = field[2]
+				}
+			}
+		}
+		END {
+			printf "contact=%s fault=%s frames=%s max_contacts=%s releases=%s|c=%s e=%s n=%s m=%s r=%s\n",
+			       contact, fault, frames, max_contacts, releases,
+			       contact, fault, frames, max_contacts, releases
+		}')
+	compact=${report#*|}
+	report=${report%%|*}
+	summary="stage=$boot_stage t=$(stage_stamp) serial=$serial pstore=$pstore ufs=$ufs disks=$disks i2c=$bus sensor=$sensor touch=$input $report"
+	if [ -f /display-init ]; then
+		panel=waiting
+		read -r panel </dev/panel-status 2>/dev/null || panel=waiting
+		summary="$summary panel=$panel"
+	fi
+	# Give the tester 24 seconds after init to tap before enumeration.
+	if [ "$round" -ge 8 ] && [ "$serial" = waiting ] && [ "$udc" != absent ]; then
+		snapshot="RMX1931 $summary return=90s"
+		if [ -n "${panel:-}" ]; then
+			if [ "${panel#* dma=}" != "$panel" ]; then
+				panel_state=${panel%% *}
+				dma=${panel#* dma=}
+				snapshot="RMX1931 ufs=$ufs p=$panel_state dma=${dma%% *} return=90s"
+			elif [ "${#snapshot}" -gt 126 ]; then
+				panel_state=${panel%% *}
+				snapshot="RMX1931 ufs=$ufs sensor=$sensor touch=$input $compact p=$panel_state return=90s"
+				if [ "${#snapshot}" -gt 126 ]; then
+					snapshot="RMX1931 ufs=$ufs $compact p=$panel_state return=90s"
+				fi
+			fi
+		elif [ -f /ufs-read ]; then
+			snapshot="RMX1931 stage=$boot_stage t=$(stage_stamp) acm=$serial ufs=$ufs d=$disks io=$ufs_read return=90s"
+		else
+			core="RMX1931 stage=$boot_stage t=$(stage_stamp) acm=$serial"
+			snapshot="$core $compact ps=$pstore d=$disks return=90s"
+			[ "${#snapshot}" -le 126 ] || snapshot="$core return=90s"
+		fi
+		printf '%.126s' "$snapshot" >"$gadget/configs/c.1/strings/0x409/configuration"
+		if echo "${controller##*/}" >"$gadget/UDC"; then
+			serial=bound
+		fi
+	fi
+	status="RMX1931 $version board=$board $summary usb=$udc"
+	if [ "$round" -lt 12 ] || [ "$status" != "$previous" ]; then
+		echo "<5>$status"
+	fi
+	previous=$status
+	if [ "$serial" = bound ] && [ "$udc" = configured ] && [ -c /dev/ttyGS0 ]; then
+		# Retain kernel timestamps; send display trace records, not input data.
+		if [ -f /display-init ] && [ "$trace_sent" != yes ]; then
+			$bb dmesg | $bb awk '
+				/RMX1931 DSI_STAGE=/ || /DSI DMA timeout/ ||
+				/RMX1931 (DSI_SERIES|MDP_SERIES)/ ||
+				/RMX1931 DSI_FAST/ || /RMX1931 DSI_BUFFER/ ||
+				/RMX1931 DSI_LINK/ || /RMX1931 DSI_RESET/ ||
+				/RMX1931 IOMMU_(PROBE|STATS|ATTACH|ROUTE|ATOS)/ ||
+				/RMX1931 DSI_KICK/ || /RMX1931 DSI_POLL/ {
+					print "RMX1931 TRACE " $0
+					next
+				}
+				/RMX1931 DSI_(WRITE|DUMP|PHY_|PLL_|LANE_)/ {
+					print "RMX1931 TRACE " $0
+					next
+				}
+				{
+					context = tolower($0)
+					if (context ~ /(clk:|genpd:|arm[-_]smmu|iommu|callbacks suppressed|output lines suppressed)/ ||
+					    (context ~ /(dpu|mdss|drm)/ &&
+					     context ~ /(fault|underrun|underflow|error|fail|timeout)/))
+						print "RMX1931 TRACE " $0
+				}
+			' >/dev/ttyGS0
+			printf 'RMX1931 TRACE_END\r\n' >/dev/ttyGS0
+			trace_sent=yes
+		fi
+		if [ -s /dev/frame-prewrite ] && [ "${frame_prewrite:-no}" != yes ]; then
+			$bb cat /dev/frame-prewrite >/dev/ttyGS0
+			frame_prewrite=yes
+		fi
+		if [ -s /dev/frame-postwrite ] && [ "${frame_postwrite:-no}" != yes ]; then
+			$bb cat /dev/frame-postwrite >/dev/ttyGS0
+			frame_postwrite=yes
+		fi
+		if [ -s /dev/frame-sent ] && [ "${frame_sent:-no}" != yes ]; then
+			$bb cat /dev/frame-sent >/dev/ttyGS0
+			frame_sent=yes
+		fi
+		if [ -s /dev/frame-held ] && [ "${frame_held:-no}" != yes ]; then
+			$bb cat /dev/frame-held >/dev/ttyGS0
+			frame_held=yes
+		fi
+		printf '%s\r\n' "$status" >/dev/ttyGS0
+	fi
+	round=$((round + 1))
+	$bb sleep 3
+done

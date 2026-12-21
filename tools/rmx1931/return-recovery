@@ -1,0 +1,22 @@
+#!/bin/busybox ash
+# SPDX-License-Identifier: GPL-2.0-only
+case "$1" in
+	timer)
+		/bin/busybox sleep 90 || exit 1
+		while :; do
+			echo '<5>RMX1931 requesting timed recovery' >/dev/kmsg
+			echo RMX1931-RETURN-TO-RECOVERY | /bin/recovery
+			# If the restart path returns, keep requesting recovery promptly.
+			/bin/busybox sleep 3
+		done
+		;;
+	usb)
+		while :; do
+			if [ -c /dev/ttyGS0 ]; then
+				/bin/recovery </dev/ttyGS0
+			fi
+			/bin/busybox sleep 1
+		done
+		;;
+	*) exit 1 ;;
+esac

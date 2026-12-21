@@ -1,0 +1,39 @@
+#!/bin/busybox ash
+# SPDX-License-Identifier: GPL-2.0-only
+# Verify one non-userdata file through a read-only ext4 mount.
+bb=/bin/busybox
+result() {
+	echo "<5>RMX1931 vendor read: $*" >/dev/kmsg
+	echo "$1" >/dev/ufs-read-status
+	exit
+}
+
+target=
+for entry in /sys/class/block/sd*/uevent; do
+	[ -r "$entry" ] || continue
+	$bb grep -qx 'PARTNAME=vendor' "$entry" || continue
+	path=$($bb readlink -f "${entry%/uevent}")
+	case "$path" in
+		*/1d84000.*/*) ;;
+		*) continue ;;
+	esac
+	[ -z "$target" ] || result ambiguous
+	target=/dev/${path##*/}
+done
+[ -b "$target" ] || result missing
+
+mnt=/dev/vendor-probe
+$bb mkdir "$mnt" || result setup-error
+# A plain ext4 read-only mount can still replay the journal.
+$bb timeout -k 1 8 "$bb" mount -t ext4 -o ro,noload,nodev,nosuid,noexec "$target" "$mnt" ||
+	result mount-error "$target"
+
+file=$mnt/etc/vintf/manifest.xml
+expected=0e77da0155620ddd225a3cb84bf58a2896388c89310c8decbf794bc85537450d
+hash=$($bb timeout -k 1 5 "$bb" sha256sum "$file")
+read_status=$?
+$bb timeout -k 1 4 "$bb" umount "$mnt" || result unmount-error
+[ "$read_status" -eq 0 ] || result read-error
+hash=${hash%% *}
+[ "$hash" = "$expected" ] || result mismatch "$hash"
+result pass "$target" "$hash"

@@ -1,0 +1,121 @@
+#!/bin/busybox ash
+# SPDX-License-Identifier: GPL-2.0-only
+# One short test on the MSM framebuffer. USB reporting stays independent.
+bb=/bin/busybox
+fb=/sys/class/graphics/fb0
+light=/sys/class/backlight/rmx1931-panel/brightness
+status() { echo "$1" >/dev/panel-status; }
+fail() { status "$1"; exit 1; }
+
+# Read-only snapshots; publish atomically before the corresponding status.
+frame_snapshot() {
+ phase=$1
+ out=/dev/frame-$phase.tmp
+ echo "RMX1931 FRAME_BEGIN phase=$phase" >"$out"
+ found=no
+ for f in /sys/kernel/debug/dri/*/debug/rmx1931_frame; do
+  [ -r "$f" ] || continue
+  found=yes
+  $bb cat "$f" >>"$out" || echo "RMX1931 FRAME_ERROR phase=$phase read-failed=1" >>"$out"
+ done
+ [ "$found" = yes ] || echo "RMX1931 FRAME_ERROR phase=$phase missing-debugfs=1" >>"$out"
+ # Bounded CPU readback; this is not device-side cache visibility proof.
+ case "$phase" in
+  sent|held)
+   content=/dev/frame-content-$phase.tmp
+   echo "RMX1931 FB_CONTENT_BEGIN phase=$phase" >>"$out"
+   if $bb dd if=/dev/fb0 of="$content" bs="$pitch" count=2400 2>/dev/null; then
+    bytes=$($bb wc -c <"$content")
+    digest=$($bb sha256sum "$content")
+    digest=${digest%% *}
+    echo "RMX1931 FB_CONTENT phase=$phase sha256=$digest bytes=$bytes expected_bytes=$((pitch * 2400))" >>"$out"
+    [ "$bytes" = "$((pitch * 2400))" ] || echo "RMX1931 FRAME_ERROR phase=$phase content-short=1" >>"$out"
+   else
+    echo "RMX1931 FRAME_ERROR phase=$phase content-read-failed=1" >>"$out"
+   fi
+   $bb rm -f "$content"
+   echo "RMX1931 FB_CONTENT_END phase=$phase" >>"$out"
+   ;;
+ esac
+ # DRM's state dump locks modeset state; it is separate from MMIO samples.
+ for f in /sys/kernel/debug/dri/*/state /sys/kernel/debug/dri/*/fb; do
+  [ -r "$f" ] || continue
+  echo "RMX1931 DRM_STATE_BEGIN phase=$phase source=$f" >>"$out"
+  $bb awk '{ print "RMX1931 DRM_STATE " $0 }' "$f" >>"$out" || echo "RMX1931 FRAME_ERROR phase=$phase state-read-failed=1" >>"$out"
+  echo "RMX1931 DRM_STATE_END phase=$phase" >>"$out"
+ done
+ echo "RMX1931 FRAME_END phase=$phase" >>"$out"
+ $bb mv "$out" /dev/frame-$phase
+}
+
+status nofb
+n=0
+while [ ! -c /dev/fb0 ] || [ ! -r "$fb/stride" ] || [ ! -w "$light" ]; do
+	[ "$n" -lt 18 ] || fail nofb
+	n=$((n + 1))
+	$bb sleep 1
+done
+read -r name <"$fb/name" || fail name
+case "$name" in
+	msmdrmfb|msm-kmsdrmfb) ;;
+	*) fail name ;;
+esac
+IFS=, read -r width height <"$fb/virtual_size" || fail size
+read -r bits <"$fb/bits_per_pixel" || fail bits
+read -r pitch <"$fb/stride" || fail pitch
+[ "$width" = 1080 ] && [ "$height" -ge 2400 ] && [ "$bits" = 32 ] || fail size
+[ "$pitch" -ge 4320 ] && [ "$pitch" -le 8192 ] || fail pitch
+
+# Four horizontal grey bands. Include row padding to avoid diagonal edges.
+echo 0 >"$fb/blank" || fail unblank
+frame_snapshot prewrite
+status "drawing name=$name size=${width}x${height} bits=$bits pitch=$pitch"
+set -o pipefail
+{
+	for shade in '\020' '\100' '\200' '\300'; do
+		$bb dd if=/dev/zero bs="$pitch" count=600 | $bb tr '\000' "$shade" || fail write
+	done
+} >/dev/fb0 || fail write
+frame_snapshot postwrite
+$bb sleep 1
+if ! echo 128 >"$light"; then
+	reason=$($bb dmesg | $bb awk '
+		/DSI DMA timeout diag=/ {
+			split($NF, field, "="); dma = field[2]
+		}
+		/DSI xfer prep=/ {
+			split($NF, field, "="); prep_error = field[2]
+		}
+		/RMX1931 backlight level=128 failure=(ready|29|51):-[0-9]+$/ {
+			split($NF, field, "="); reason = field[2]
+		}
+		/RMX1931 prepare failed=/ {
+			split($NF, field, "=")
+			if (field[2] !~ /^init:/ || prepare !~ /^pkt/)
+				prepare = field[2]
+		}
+		/packet [0-9]+ .* failed:/ {
+			for (i = 1; i <= NF; i++) {
+				if ($i == "packet") {
+					command = $(i+2); gsub(/[()]/, "", command)
+					prepare = "pkt" $(i+1) "-" command ":" $NF
+				}
+			}
+		}
+		/RMX1931 panel prepared/ { prepare = "prepared" }
+		/RMX1931 panel unprepare/ { prepare = "unprepare" }
+		END {
+			if (prepare ~ /^pkt/ && prep_error) print prepare ":clk-" prep_error
+			else if (prepare ~ /^pkt/ && dma) print prepare " dma=" dma
+			else if (prepare ~ /^pkt/) print prepare
+			else print (reason ? reason : "unknown") ":" (prepare ? prepare : "unseen")
+		}')
+	fail "light:${reason:-unknown} name=$name size=${width}x${height} bits=$bits pitch=$pitch requested=128"
+fi
+frame_snapshot sent
+status "sent name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"
+# Keep the pattern and backlight active.  The previous forced dim made a blank
+# panel indistinguishable from a failed DSI link during the visual check.
+$bb sleep 60
+frame_snapshot held
+status "held name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"

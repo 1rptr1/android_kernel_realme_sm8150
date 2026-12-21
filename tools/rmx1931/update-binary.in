@@ -1,0 +1,47 @@
+#!/sbin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# This ZIP is paired with one exact device configuration and boot image.
+out=/proc/self/fd/$2
+archive=$3
+boot=/dev/block/bootdevice/by-name/boot
+dtbo=/dev/block/bootdevice/by-name/dtbo
+before=@BEFORE@
+after=@AFTER@
+
+say() {
+    printf 'ui_print %s\nui_print\n' "$*" >"$out"
+}
+fail() {
+    say "$*"
+    exit 1
+}
+digest() {
+    result=$(sha256sum "$1") || return 1
+    printf '%s' "${result%% *}"
+}
+
+say "@TITLE@"
+[ -n "$(getprop ro.twrp.version)" ] || fail "Run in TWRP recovery."
+case "$(getprop ro.product.device)" in
+    RMX1931L1|RMX1931|samurai) ;;
+    *) fail "Unexpected device. Stopping." ;;
+esac
+[ -b "$boot" ] && [ -b "$dtbo" ] || fail "Boot or DTBO missing."
+[ "$(blockdev --getsize64 "$boot")" = 100663296 ] || fail "Unexpected boot size."
+[ "$(digest "$dtbo")" = @DTBO@ ] || fail "DTBO differs from the original."
+current=$(digest "$boot") || fail "Cannot read boot."
+if [ "$current" = "$after" ]; then
+    say "Already installed."
+    exit 0
+fi
+[ "$current" = "$before" ] || fail "Unexpected boot image. No write performed."
+work=$(mktemp -d /tmp/samurai.XXXXXX) || fail "Cannot allocate recovery RAM."
+trap 'rm -f "$work/boot.img"; rmdir "$work"' EXIT
+unzip -p "$archive" boot.img >"$work/boot.img" || fail "Extraction failed."
+[ "$(digest "$work/boot.img")" = "$after" ] || fail "Image checksum mismatch."
+say "Writing boot only. Keep USB connected."
+dd if="$work/boot.img" of="$boot" bs=1048576 || fail "Write failed. Stay in TWRP."
+sync || fail "Sync failed. Stay in TWRP."
+[ "$(digest "$boot")" = "$after" ] || fail "Readback failed. Stay in TWRP."
+say "Boot readback verified. @RESULT@"
+exit 0
