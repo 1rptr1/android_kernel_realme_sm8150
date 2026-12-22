@@ -1,5 +1,15 @@
 # Diagnostic package review — 2026-12-22
 
+## Split candidate tested; original system restored
+
+[One-run result](split-run1-results.md) and [raw measurement excerpts](split-run1-measurements.log).
+The user reported a persistent ~2 mm grey/gibberish band with the Realme
+logo, supported by a supplied still photo. No four bands: not a success.
+Seam=540 with two mixers, both VIG0 rectangles and EXT3 staging were captured.
+Timed recovery and paired restoration succeeded; Android 14 boot completion
+and original boot/DTBO hashes verified. Earlier not-flashed wording below
+describes the pre-test review checkpoint. No second split test was performed.
+
 ## Mixer-boundary candidate, not yet flashed
 
 Latest [four findings](split-findings.md), [kernel-only candidate diff](mixer-boundary-split.patch),

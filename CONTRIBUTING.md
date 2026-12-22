@@ -537,3 +537,24 @@ See [package hashes](tools/rmx1931/review/split-package.md) and
 [build log](tools/rmx1931/review/build-split-rec1.log). Build/tests and all
 seven manifest checks passed. These review files and prior three-run evidence
 are being published to the requested branch. No new flash was performed.
+
+## Split hardware test result — 2026-12-22
+
+The later user request to continue was followed by one announced test of
+candidate `1ee59db7c4c3`, after original boot/DTBO and new ZIP-pair preflight.
+The user reported a persistent ~2 mm grey/gibberish band with the Realme
+logo and supplied a photo showing a thin bright band, not four grey bands.
+This is not a successful pattern display.
+
+[Full result](tools/rmx1931/review/split-run1-results.md) and
+[measurement excerpts](tools/rmx1931/review/split-run1-measurements.log)
+record checked/active mixers=2 and seam=540, REC1 540x2400 at X=540,
+multirect mode 0x3, and EXT3=0x2 on both mixers. The split was programmed in
+the sampled state; the result cannot be explained by absent REC1 staging.
+Held counters: 14 start/done callbacks, worker/underflow-worker 0, reset-entry
+count 1 unchanged. Panel 0x0A timed out; later commands were not attempted.
+
+Timed recovery returned to TWRP. The matching restore was installed once,
+original boot/DTBO hashes verified, and Android 14 boot completion verified
+over ADB (kernel 4.14.348-openela-perf+, boot animation stopped). No further
+split test, behavior change, commit or push was performed in this test step.
