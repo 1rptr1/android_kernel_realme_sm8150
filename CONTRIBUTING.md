@@ -558,3 +558,34 @@ Timed recovery returned to TWRP. The matching restore was installed once,
 original boot/DTBO hashes verified, and Android 14 boot completion verified
 over ADB (kernel 4.14.348-openela-perf+, boot animation stopped). No further
 split test, behavior change, commit or push was performed in this test step.
+
+## Post-split source investigation — 2026-12-22
+
+[Full findings](tools/rmx1931/review/post-split-investigation.md) and
+[reproducible comparison script](tools/rmx1931/review/compare-dsc-dsi.py).
+
+- All 128 PPS bytes and all 296 common sampled DSC words match between
+  later downstream capture and split held capture. Configured DSC1/2 have
+  matching picture/slice/chunk values. Mux selectors match after normalizing
+  the 0x1000 difference in MMIO origin.
+- Stream0 packet width/datatype/total and compression match. The earlier
+  interleave=1 difference belongs to splash state: later downstream and
+  upstream both have zero. Downstream populates duplicate stream1 descriptors,
+  but its captured STREAM1_EN bit is clear; do not infer a required second
+  active stream from nonzero descriptor fields alone.
+- Upstream short-read parsing does not validate hardware readback byte
+  count, unlike downstream, and copies beyond the initialized portion of
+  its 16-byte temporary on short reads. The consumed one-byte payload is
+  within the initialized first four bytes, so this is not proof of the
+  repeated 0x9c cause. No per-command raw header/count evidence exists yet.
+- True two-SSPP allocation requires ownership tracking. Existing physical
+  plane identities cannot safely be reassigned by merely changing a pointer.
+  The resource-managed virtual path can reserve two distinct SSPPs, but
+  enabling it and bypassing multirect preference is a broader, separate
+  board-scoped candidate requiring review.
+
+Recommended next proposal: validate readback freshness/type/count with raw
+header/count recording, permuted command order and a documented contrasting
+panel register. Keep it separate from two-SSPP allocation changes. No kernel
+behavior changes, image builds, device commands or flashes occurred during
+this investigation. Findings are saved locally, not pushed in this step.

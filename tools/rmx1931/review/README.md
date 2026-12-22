@@ -1,5 +1,13 @@
 # Diagnostic package review — 2026-12-22
 
+## Post-split source investigation
+
+[Findings](post-split-investigation.md) and [comparison script](compare-dsc-dsi.py).
+PPS, sampled DSC configuration and normalized mux selectors match. DCS
+receive validation remains inadequate to trust the repeated 0x9c responses.
+A true two-SSPP change requires resource-managed allocation, not another
+multirect flag. No new image or flash; last verified system is Android 14.
+
 ## Split candidate tested; original system restored
 
 [One-run result](split-run1-results.md) and [raw measurement excerpts](split-run1-measurements.log).
