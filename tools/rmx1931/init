@@ -174,7 +174,7 @@ while :; do
 					print "RMX1931 TRACE " $0
 					next
 				}
-				/RMX1931 DSI_STAGE=/ || /DSI DMA timeout/ ||
+				/RMX1931 DSI_STAGE=/ || /DSI DMA timeout/ || /RMX1931 SPLIT_COMMIT/ ||
 				/RMX1931 (DSI_SERIES|MDP_SERIES)/ ||
 				/RMX1931 DSI_FAST/ || /RMX1931 DSI_BUFFER/ ||
 				/RMX1931 DSI_LINK/ || /RMX1931 DSI_RESET/ ||

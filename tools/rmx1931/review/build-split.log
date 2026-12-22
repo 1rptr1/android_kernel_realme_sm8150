@@ -1,0 +1,121 @@
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  GEN     Makefile
+#
+# configuration written to .config
+#
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+Using /run/media/rptr/Common/rom_development/kernel-out/android17-display/.config as base
+Merging arch/arm64/configs/rmx1931_touch.fragment
+Merging arch/arm64/configs/rmx1931_storage.fragment
+Merging arch/arm64/configs/rmx1931_platform.fragment
+Merging tools/rmx1931/display.fragment
+#
+# merged configuration written to /run/media/rptr/Common/rom_development/kernel-out/android17-display/.config (needs make)
+#
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  GEN     Makefile
+#
+# configuration written to .config
+#
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  SYNC    include/config/auto.conf
+  GEN     Makefile
+  GEN     Makefile
+  CALL    /run/media/rptr/Common/rom_development/android_kernel_common_android17_6.18/scripts/checksyscalls.sh
+  CC      drivers/gpu/drm/msm/disp/dpu1/dpu_plane.o
+  AR      drivers/gpu/drm/msm/built-in.a
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+ufs-stock-0.dtb 60 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+ufs-stock-1.dtb 60 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+ufs-stock-0.dtb 90 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+ufs-stock-1.dtb 90 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+MSM packet helper and one-slice fallback cases passed.
+Stock command sequences and all 128 DSC PPS bytes verified.
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+PASS: pattern, held brightness, invalid framebuffer and backlight failures
+PASS: DSI error-worker replay retention
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  GEN     Makefile
+  CALL    /run/media/rptr/Common/rom_development/android_kernel_common_android17_6.18/scripts/checksyscalls.sh
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  GEN     Makefile
+  CALL    /run/media/rptr/Common/rom_development/android_kernel_common_android17_6.18/scripts/checksyscalls.sh
+  AR      drivers/gpu/drm/built-in.a
+  AR      drivers/gpu/built-in.a
+  AR      drivers/built-in.a
+  AR      built-in.a
+  AR      vmlinux.a
+  LD      vmlinux.o
+  GEN     .vmlinux.objs
+  MODPOST Module.symvers
+  UPD     include/generated/utsversion.h
+  CC      init/version-timestamp.o
+  KSYMS   .tmp_vmlinux0.kallsyms.S
+  AS      .tmp_vmlinux0.kallsyms.o
+  LD      .tmp_vmlinux1
+  NM      .tmp_vmlinux1.syms
+  KSYMS   .tmp_vmlinux1.kallsyms.S
+  AS      .tmp_vmlinux1.kallsyms.o
+  LD      .tmp_vmlinux2
+  NM      .tmp_vmlinux2.syms
+  KSYMS   .tmp_vmlinux2.kallsyms.S
+  AS      .tmp_vmlinux2.kallsyms.o
+  LD      vmlinux.unstripped
+  NM      System.map
+  SORTTAB vmlinux.unstripped
+make[4]: Nothing to be done for 'vmlinux.unstripped'.
+  OBJCOPY vmlinux
+  GEN     modules.builtin.modinfo
+  GEN     modules.builtin
+  OBJCOPY arch/arm64/boot/Image
+  GZIP    arch/arm64/boot/Image.gz
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+/run/media/rptr/Common/rom_development/kernel-out/rmx1931-6.18-diagnostic/0767b54ae154
+0acbe3962dd111023a94775723757fe04061d4f9c8f70dfb332025bd0d98d994  RMX1931-RESTORE-4.14.zip
+640c6b0a9a4108521c329543bd84760cf2172101148482d3ae0a957fca0c42cc  RMX1931-DIAG-6.18.zip
+0767b54ae15442794035a7e97db076c8998f58626e72830efba0f990b1c79f65  boot-diagnostic.img
+63851d7f7319667a8d253e82c185ff42cb6660c8872ad642142bd8db0a4a4d6b  initramfs.cpio.gz
+deee5eb6ccc2736d1f6a3889508fc52160a83437c9464df5c7244311ef0fddc8  Image.gz
+760de4f002dcf758057d4c242a55498948194eca5d722434a6001c510928ea91  rmx1931-board.dtb
+6d3fd3b21d696b4ff458e80f42df0b4d6c8da2f71054e904977af43408777154  config

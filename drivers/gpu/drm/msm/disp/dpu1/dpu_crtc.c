@@ -11,6 +11,7 @@
 #include <linux/debugfs.h>
 #include <linux/ktime.h>
 #include <linux/bits.h>
+#include <linux/of.h>
 
 #include <drm/drm_atomic.h>
 #include <drm/drm_blend.h>
@@ -861,6 +862,13 @@ static void dpu_crtc_atomic_begin(struct drm_crtc *crtc,
 	DRM_DEBUG_ATOMIC("crtc%d\n", crtc->base.id);
 
 	_dpu_crtc_check_and_setup_lm_bounds(crtc, crtc->state);
+	if (of_machine_is_compatible("realme,rmx1931"))
+		drm_info(crtc->dev,
+			 "RMX1931 SPLIT_COMMIT crtc=%u ns=%llu check_mixers=%u check_seam=%d active_mixers=%u active_seam=%d check_point=post-resource-assignment\n",
+			 crtc->base.id, ktime_get_ns(),
+			 cstate->rmx_split_check_mixers, cstate->rmx_split_check_seam,
+			 cstate->num_mixers,
+			 cstate->num_mixers == 2 ? cstate->lm_bounds[0].x2 : -1);
 
 	/* encoder will trigger pending mask now */
 	drm_for_each_encoder_mask(encoder, crtc->dev, crtc->state->encoder_mask)
@@ -1501,6 +1509,13 @@ static int dpu_crtc_atomic_check(struct drm_crtc *crtc,
 			return rc;
 	}
 
+	/* Save exactly what the late plane-split check uses. Log once in the
+	 * actual commit callback, not on speculative/retried atomic checks.
+	 */
+	cstate->rmx_split_check_mixers = cstate->num_mixers;
+	cstate->rmx_split_check_seam = cstate->num_mixers == 2 ?
+		cstate->lm_bounds[0].x2 : -1;
+
 	/* FIXME: move this to dpu_plane_atomic_check? */
 	drm_atomic_crtc_state_for_each_plane_state(plane, pstate, crtc_state) {
 		struct dpu_plane_state *dpu_pstate = to_dpu_plane_state(pstate);
@@ -1514,6 +1529,10 @@ static int dpu_crtc_atomic_check(struct drm_crtc *crtc,
 
 		if (!pstate->visible)
 			continue;
+
+		rc = dpu_plane_rmx1931_split(plane, state, crtc_state);
+		if (rc)
+			return rc;
 
 		dpu_pstate->needs_dirtyfb = needs_dirtyfb;
 	}

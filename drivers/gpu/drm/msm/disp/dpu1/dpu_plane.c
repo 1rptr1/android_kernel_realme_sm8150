@@ -9,6 +9,7 @@
 
 #include <linux/debugfs.h>
 #include <linux/dma-buf.h>
+#include <linux/of.h>
 
 #include <drm/drm_atomic.h>
 #include <drm/drm_atomic_uapi.h>
@@ -1014,6 +1015,56 @@ static bool dpu_plane_try_multirect_parallel(struct dpu_sw_pipe *pipe, struct dp
 	}
 
 	return true;
+}
+
+/* RMX1931 experiment: split only an unscaled linear RGB physical plane
+ * crossing the actual two-mixer seam. Reuse the existing multirect path;
+ * this intentionally does not pretend to reproduce two separate DMA SSPPs.
+ * Called after mixer assignment/bounds, before CRTC performance validation.
+ */
+int dpu_plane_rmx1931_split(struct drm_plane *plane,
+			  struct drm_atomic_state *state,
+			  const struct drm_crtc_state *crtc_state)
+{
+	struct drm_plane_state *new_state = drm_atomic_get_new_plane_state(state, plane);
+	const struct dpu_crtc_state *cstate = to_dpu_crtc_state(crtc_state);
+	struct dpu_plane_state *pstate;
+	struct dpu_sw_pipe_cfg *left, *right;
+	const struct msm_format *fmt;
+	int seam, left_width;
+
+	if (!of_machine_is_compatible("realme,rmx1931") ||
+	    dpu_use_virtual_planes || cstate->num_mixers != 2 || !new_state ||
+	    !new_state->visible || !new_state->fb)
+		return 0;
+	pstate = to_dpu_plane_state(new_state);
+	left = &pstate->pipe_cfg;
+	right = &pstate->r_pipe_cfg;
+	fmt = msm_framebuffer_format(new_state->fb);
+	seam = cstate->lm_bounds[0].x2;
+	if (drm_rect_width(&right->src_rect) ||
+	    ((new_state->src.x1 | new_state->src.y1 |
+	      new_state->src.x2 | new_state->src.y2) & 0xffff) ||
+	    new_state->rotation != DRM_MODE_ROTATE_0 ||
+	    new_state->fb->modifier != DRM_FORMAT_MOD_LINEAR ||
+	    MSM_FORMAT_IS_YUV(fmt) ||
+	    drm_rect_width(&left->src_rect) != drm_rect_width(&left->dst_rect) ||
+	    drm_rect_height(&left->src_rect) != drm_rect_height(&left->dst_rect) ||
+	    left->dst_rect.x1 >= seam || left->dst_rect.x2 <= seam)
+		return 0;
+
+	left_width = seam - left->dst_rect.x1;
+	*right = *left;
+	left->src_rect.x2 = left->src_rect.x1 + left_width;
+	left->dst_rect.x2 = seam;
+	right->src_rect.x1 = left->src_rect.x2;
+	right->dst_rect.x1 = seam;
+	if (!dpu_plane_try_multirect_parallel(&pstate->pipe, left,
+			&pstate->r_pipe, right, pstate->pipe.sspp, fmt,
+			_dpu_plane_get_kms(plane)->catalog->caps->max_linewidth))
+		return -E2BIG;
+
+	return dpu_plane_atomic_check_sspp(plane, state, crtc_state);
 }
 
 static int dpu_plane_try_multirect_shared(struct dpu_plane_state *pstate,

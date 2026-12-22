@@ -1,0 +1,267 @@
+host=2024.816 recv_utc=2026-12-22T11:55:01.883+00:00 recv_mono_ns=2024815583654 RMX1931 TRACE [    1.136849][   T36] msm_dsi ae94000.dsi: RMX1931 DSI_SERIES sample=0 target_ms=0 ns=1128888072 elapsed_us=0 kick_ns=0 status=0 fifo=99991390 lane=1f1f intr=500
+host=2024.825 recv_utc=2026-12-22T11:55:01.892+00:00 recv_mono_ns=2024825088970 RMX1931 TRACE [    1.160171][  T121] msm_dsi ae94000.dsi: RMX1931 DSI_SERIES sample=1 target_ms=10 ns=1152210728 elapsed_us=23322 kick_ns=0 status=0 fifo=11111010 lane=1f1f intr=2000200
+host=2024.827 recv_utc=2026-12-22T11:55:01.894+00:00 recv_mono_ns=2024826553374 RMX1931 TRACE [    1.191984][  T121] msm_dsi ae94000.dsi: RMX1931 DSI_SERIES sample=2 target_ms=50 ns=1184022655 elapsed_us=55134 kick_ns=0 status=0 fifo=11111010 lane=1f1f intr=2000200
+host=2024.917 recv_utc=2026-12-22T11:55:01.984+00:00 recv_mono_ns=2024916631240 RMX1931 TRACE [    1.243992][  T121] msm_dsi ae94000.dsi: RMX1931 DSI_SERIES sample=3 target_ms=100 ns=1236030572 elapsed_us=107142 kick_ns=1223096978 status=0 fifo=11111010 lane=1f1f intr=2000200
+host=2027.104 recv_utc=2026-12-22T11:55:04.172+00:00 recv_mono_ns=2027104416064 RMX1931 FRAME_BEGIN phase=prewrite
+host=2027.105 recv_utc=2026-12-22T11:55:04.172+00:00 recv_mono_ns=2027104655338 RMX1931 MDP_PERF phase=kick slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.107 recv_utc=2026-12-22T11:55:04.174+00:00 recv_mono_ns=2027107161299 RMX1931 MDP_PERF phase=kick slot=1 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.109 recv_utc=2026-12-22T11:55:04.176+00:00 recv_mono_ns=2027108996799 RMX1931 MDP_PERF phase=kick slot=2 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.111 recv_utc=2026-12-22T11:55:04.178+00:00 recv_mono_ns=2027110783899 RMX1931 MDP_PERF phase=kick slot=3 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.113 recv_utc=2026-12-22T11:55:04.180+00:00 recv_mono_ns=2027112633149 RMX1931 MDP_PERF phase=read slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=200000000 mdp_clk_valid=1 units=Hz
+host=2027.115 recv_utc=2026-12-22T11:55:04.182+00:00 recv_mono_ns=2027114507230 RMX1931 DSI_ERROR_COUNTS id=0 ns=1674951197 worker_count=0 last_worker_ns=0 last_error=00000000 underflow_worker_count=0 reset_count=1 last_reset_ns=1129181926 reset_scope=all-sw-reset-entries-not-completion
+host=2027.115 recv_utc=2026-12-22T11:55:04.182+00:00 recv_mono_ns=2027114507230 RMX1931 CTL_KICK_COUNTS id=0 seen=2 captured=2 limit=16 scope=ctl-start-not-panel-ack
+host=2027.115 recv_utc=2026-12-22T11:55:04.182+00:00 recv_mono_ns=2027114507230 RMX1931 CTL_KICK id=0 kick=1 ns=1436259947 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.115 recv_utc=2026-12-22T11:55:04.182+00:00 recv_mono_ns=2027114507230 RMX1931 CTL_KICK id=0 kick=2 ns=1457100311 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.115 recv_utc=2026-12-22T11:55:04.182+00:00 recv_mono_ns=2027114576801 RMX1931 MDP_PERF phase=kick slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.116 recv_utc=2026-12-22T11:55:04.183+00:00 recv_mono_ns=2027116337679 RMX1931 MDP_PERF phase=kick slot=1 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.118 recv_utc=2026-12-22T11:55:04.185+00:00 recv_mono_ns=2027118154619 RMX1931 MDP_PERF phase=kick slot=2 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.120 recv_utc=2026-12-22T11:55:04.187+00:00 recv_mono_ns=2027119802147 RMX1931 MDP_PERF phase=kick slot=3 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.122 recv_utc=2026-12-22T11:55:04.189+00:00 recv_mono_ns=2027121600486 RMX1931 MDP_PERF phase=read slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=200000000 mdp_clk_valid=1 units=Hz
+host=2027.124 recv_utc=2026-12-22T11:55:04.191+00:00 recv_mono_ns=2027123666980 RMX1931 DSI_ERROR_COUNTS id=0 ns=1876915259 worker_count=0 last_worker_ns=0 last_error=00000000 underflow_worker_count=0 reset_count=1 last_reset_ns=1129181926 reset_scope=all-sw-reset-entries-not-completion
+host=2027.124 recv_utc=2026-12-22T11:55:04.191+00:00 recv_mono_ns=2027123666980 RMX1931 CTL_KICK_COUNTS id=0 seen=2 captured=2 limit=16 scope=ctl-start-not-panel-ack
+host=2027.124 recv_utc=2026-12-22T11:55:04.191+00:00 recv_mono_ns=2027123666980 RMX1931 CTL_KICK id=0 kick=1 ns=1436259947 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.124 recv_utc=2026-12-22T11:55:04.191+00:00 recv_mono_ns=2027123666980 RMX1931 CTL_KICK id=0 kick=2 ns=1457100311 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.124 recv_utc=2026-12-22T11:55:04.191+00:00 recv_mono_ns=2027123739591 RMX1931 MDP_PERF phase=kick slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.126 recv_utc=2026-12-22T11:55:04.193+00:00 recv_mono_ns=2027125598551 RMX1931 MDP_PERF phase=kick slot=1 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.127 recv_utc=2026-12-22T11:55:04.194+00:00 recv_mono_ns=2027127362270 RMX1931 MDP_PERF phase=kick slot=2 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.129 recv_utc=2026-12-22T11:55:04.196+00:00 recv_mono_ns=2027129329792 RMX1931 MDP_PERF phase=kick slot=3 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.131 recv_utc=2026-12-22T11:55:04.198+00:00 recv_mono_ns=2027131189243 RMX1931 MDP_PERF phase=read slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=200000000 mdp_clk_valid=1 units=Hz
+host=2027.133 recv_utc=2026-12-22T11:55:04.200+00:00 recv_mono_ns=2027133085034 RMX1931 DSI_ERROR_COUNTS id=0 ns=2076462395 worker_count=0 last_worker_ns=0 last_error=00000000 underflow_worker_count=0 reset_count=1 last_reset_ns=1129181926 reset_scope=all-sw-reset-entries-not-completion
+host=2027.133 recv_utc=2026-12-22T11:55:04.200+00:00 recv_mono_ns=2027133085034 RMX1931 CTL_KICK_COUNTS id=0 seen=2 captured=2 limit=16 scope=ctl-start-not-panel-ack
+host=2027.133 recv_utc=2026-12-22T11:55:04.200+00:00 recv_mono_ns=2027133085034 RMX1931 CTL_KICK id=0 kick=1 ns=1436259947 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.133 recv_utc=2026-12-22T11:55:04.200+00:00 recv_mono_ns=2027133085034 RMX1931 CTL_KICK id=0 kick=2 ns=1457100311 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.134 recv_utc=2026-12-22T11:55:04.201+00:00 recv_mono_ns=2027133592043 RMX1931 FRAME_END phase=prewrite
+host=2027.134 recv_utc=2026-12-22T11:55:04.201+00:00 recv_mono_ns=2027133592043 RMX1931 FRAME_BEGIN phase=postwrite
+host=2027.134 recv_utc=2026-12-22T11:55:04.201+00:00 recv_mono_ns=2027133592043 RMX1931 MDP_PERF phase=kick slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.136 recv_utc=2026-12-22T11:55:04.203+00:00 recv_mono_ns=2027135496883 RMX1931 MDP_PERF phase=kick slot=1 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.137 recv_utc=2026-12-22T11:55:04.204+00:00 recv_mono_ns=2027137327154 RMX1931 MDP_PERF phase=kick slot=2 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.139 recv_utc=2026-12-22T11:55:04.206+00:00 recv_mono_ns=2027139229835 RMX1931 MDP_PERF phase=kick slot=3 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.141 recv_utc=2026-12-22T11:55:04.208+00:00 recv_mono_ns=2027140963393 RMX1931 MDP_PERF phase=kick slot=4 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.143 recv_utc=2026-12-22T11:55:04.210+00:00 recv_mono_ns=2027142730952 RMX1931 MDP_PERF phase=kick slot=5 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.144 recv_utc=2026-12-22T11:55:04.212+00:00 recv_mono_ns=2027144454890 RMX1931 MDP_PERF phase=read slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=200000000 mdp_clk_valid=1 units=Hz
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 DSI_ERROR_COUNTS id=0 ns=2533080780 worker_count=0 last_worker_ns=0 last_error=00000000 underflow_worker_count=0 reset_count=1 last_reset_ns=1129181926 reset_scope=all-sw-reset-entries-not-completion
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK_COUNTS id=0 seen=17 captured=16 limit=16 scope=ctl-start-not-panel-ack
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=1 ns=1436259947 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=2 ns=1457100311 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=3 ns=2109292395 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=4 ns=2128038801 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=5 ns=2144349217 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=6 ns=2160632342 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=7 ns=2176983124 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=8 ns=2193453645 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=9 ns=2210045728 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=10 ns=2226282655 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=11 ns=2242667915 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=12 ns=2259022134 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=13 ns=2275384634 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=14 ns=2291768332 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=15 ns=2308246769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.146 recv_utc=2026-12-22T11:55:04.213+00:00 recv_mono_ns=2027146383882 RMX1931 CTL_KICK id=0 kick=16 ns=2324486769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.147 recv_utc=2026-12-22T11:55:04.214+00:00 recv_mono_ns=2027146465513 RMX1931 MDP_PERF phase=kick slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.148 recv_utc=2026-12-22T11:55:04.215+00:00 recv_mono_ns=2027148251213 RMX1931 MDP_PERF phase=kick slot=1 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.150 recv_utc=2026-12-22T11:55:04.217+00:00 recv_mono_ns=2027149852159 RMX1931 MDP_PERF phase=kick slot=2 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.152 recv_utc=2026-12-22T11:55:04.219+00:00 recv_mono_ns=2027151602388 RMX1931 MDP_PERF phase=kick slot=3 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.153 recv_utc=2026-12-22T11:55:04.220+00:00 recv_mono_ns=2027153323486 RMX1931 MDP_PERF phase=kick slot=4 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.155 recv_utc=2026-12-22T11:55:04.222+00:00 recv_mono_ns=2027154989153 RMX1931 MDP_PERF phase=kick slot=5 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.157 recv_utc=2026-12-22T11:55:04.224+00:00 recv_mono_ns=2027156897784 RMX1931 MDP_PERF phase=read slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=200000000 mdp_clk_valid=1 units=Hz
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158616052 RMX1931 DSI_ERROR_COUNTS id=0 ns=2736861301 worker_count=0 last_worker_ns=0 last_error=00000000 underflow_worker_count=0 reset_count=1 last_reset_ns=1129181926 reset_scope=all-sw-reset-entries-not-completion
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158616052 RMX1931 CTL_KICK_COUNTS id=0 seen=17 captured=16 limit=16 scope=ctl-start-not-panel-ack
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158616052 RMX1931 CTL_KICK id=0 kick=1 ns=1436259947 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158616052 RMX1931 CTL_KICK id=0 kick=2 ns=1457100311 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158616052 RMX1931 CTL_KICK id=0 kick=3 ns=2109292395 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158616052 RMX1931 CTL_KICK id=0 kick=4 ns=2128038801 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158686414 RMX1931 CTL_KICK id=0 kick=5 ns=2144349217 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158686414 RMX1931 CTL_KICK id=0 kick=6 ns=2160632342 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158686414 RMX1931 CTL_KICK id=0 kick=7 ns=2176983124 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158686414 RMX1931 CTL_KICK id=0 kick=8 ns=2193453645 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158686414 RMX1931 CTL_KICK id=0 kick=9 ns=2210045728 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158686414 RMX1931 CTL_KICK id=0 kick=10 ns=2226282655 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158686414 RMX1931 CTL_KICK id=0 kick=11 ns=2242667915 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158686414 RMX1931 CTL_KICK id=0 kick=12 ns=2259022134 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158686414 RMX1931 CTL_KICK id=0 kick=13 ns=2275384634 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158686414 RMX1931 CTL_KICK id=0 kick=14 ns=2291768332 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158686414 RMX1931 CTL_KICK id=0 kick=15 ns=2308246769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158686414 RMX1931 CTL_KICK id=0 kick=16 ns=2324486769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.159 recv_utc=2026-12-22T11:55:04.226+00:00 recv_mono_ns=2027158792585 RMX1931 MDP_PERF phase=kick slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.161 recv_utc=2026-12-22T11:55:04.228+00:00 recv_mono_ns=2027160484703 RMX1931 MDP_PERF phase=kick slot=1 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.162 recv_utc=2026-12-22T11:55:04.229+00:00 recv_mono_ns=2027162271552 RMX1931 MDP_PERF phase=kick slot=2 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.164 recv_utc=2026-12-22T11:55:04.231+00:00 recv_mono_ns=2027164164463 RMX1931 MDP_PERF phase=kick slot=3 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.166 recv_utc=2026-12-22T11:55:04.233+00:00 recv_mono_ns=2027165743830 RMX1931 MDP_PERF phase=kick slot=4 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.168 recv_utc=2026-12-22T11:55:04.235+00:00 recv_mono_ns=2027167510048 RMX1931 MDP_PERF phase=kick slot=5 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.169 recv_utc=2026-12-22T11:55:04.236+00:00 recv_mono_ns=2027169207676 RMX1931 MDP_PERF phase=read slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=200000000 mdp_clk_valid=1 units=Hz
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 DSI_ERROR_COUNTS id=0 ns=2940757186 worker_count=0 last_worker_ns=0 last_error=00000000 underflow_worker_count=0 reset_count=1 last_reset_ns=1129181926 reset_scope=all-sw-reset-entries-not-completion
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK_COUNTS id=0 seen=17 captured=16 limit=16 scope=ctl-start-not-panel-ack
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=1 ns=1436259947 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=2 ns=1457100311 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=3 ns=2109292395 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=4 ns=2128038801 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=5 ns=2144349217 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=6 ns=2160632342 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=7 ns=2176983124 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=8 ns=2193453645 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=9 ns=2210045728 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=10 ns=2226282655 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=11 ns=2242667915 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=12 ns=2259022134 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=13 ns=2275384634 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=14 ns=2291768332 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=15 ns=2308246769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027170946355 RMX1931 CTL_KICK id=0 kick=16 ns=2324486769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027171373552 RMX1931 FRAME_END phase=postwrite
+host=2027.171 recv_utc=2026-12-22T11:55:04.238+00:00 recv_mono_ns=2027171373552 RMX1931 FRAME_BEGIN phase=sent
+host=2027.171 recv_utc=2026-12-22T11:55:04.239+00:00 recv_mono_ns=2027171467933 RMX1931 MDP_PERF phase=kick slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.173 recv_utc=2026-12-22T11:55:04.240+00:00 recv_mono_ns=2027173177241 RMX1931 MDP_PERF phase=kick slot=1 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.175 recv_utc=2026-12-22T11:55:04.242+00:00 recv_mono_ns=2027175013211 RMX1931 MDP_PERF phase=kick slot=2 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.177 recv_utc=2026-12-22T11:55:04.244+00:00 recv_mono_ns=2027176760590 RMX1931 MDP_PERF phase=kick slot=3 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.178 recv_utc=2026-12-22T11:55:04.245+00:00 recv_mono_ns=2027178376437 RMX1931 MDP_PERF phase=kick slot=4 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.180 recv_utc=2026-12-22T11:55:04.247+00:00 recv_mono_ns=2027180385209 RMX1931 MDP_PERF phase=kick slot=5 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.182 recv_utc=2026-12-22T11:55:04.249+00:00 recv_mono_ns=2027182190969 RMX1931 MDP_PERF phase=read slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=200000000 mdp_clk_valid=1 units=Hz
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 DSI_ERROR_COUNTS id=0 ns=4201691925 worker_count=0 last_worker_ns=0 last_error=00000000 underflow_worker_count=0 reset_count=1 last_reset_ns=1129181926 reset_scope=all-sw-reset-entries-not-completion
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK_COUNTS id=0 seen=17 captured=16 limit=16 scope=ctl-start-not-panel-ack
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=1 ns=1436259947 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=2 ns=1457100311 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=3 ns=2109292395 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=4 ns=2128038801 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=5 ns=2144349217 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=6 ns=2160632342 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=7 ns=2176983124 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=8 ns=2193453645 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=9 ns=2210045728 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=10 ns=2226282655 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=11 ns=2242667915 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=12 ns=2259022134 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=13 ns=2275384634 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=14 ns=2291768332 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=15 ns=2308246769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027183953428 RMX1931 CTL_KICK id=0 kick=16 ns=2324486769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.184 recv_utc=2026-12-22T11:55:04.251+00:00 recv_mono_ns=2027184015999 RMX1931 MDP_PERF phase=kick slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.186 recv_utc=2026-12-22T11:55:04.253+00:00 recv_mono_ns=2027185866499 RMX1931 MDP_PERF phase=kick slot=1 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.188 recv_utc=2026-12-22T11:55:04.255+00:00 recv_mono_ns=2027187816101 RMX1931 MDP_PERF phase=kick slot=2 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.190 recv_utc=2026-12-22T11:55:04.257+00:00 recv_mono_ns=2027189674542 RMX1931 MDP_PERF phase=kick slot=3 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.191 recv_utc=2026-12-22T11:55:04.258+00:00 recv_mono_ns=2027191396580 RMX1931 MDP_PERF phase=kick slot=4 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.193 recv_utc=2026-12-22T11:55:04.260+00:00 recv_mono_ns=2027193147699 RMX1931 MDP_PERF phase=kick slot=5 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.195 recv_utc=2026-12-22T11:55:04.262+00:00 recv_mono_ns=2027194924048 RMX1931 MDP_PERF phase=read slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=200000000 mdp_clk_valid=1 units=Hz
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 DSI_ERROR_COUNTS id=0 ns=4406453748 worker_count=0 last_worker_ns=0 last_error=00000000 underflow_worker_count=0 reset_count=1 last_reset_ns=1129181926 reset_scope=all-sw-reset-entries-not-completion
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK_COUNTS id=0 seen=17 captured=16 limit=16 scope=ctl-start-not-panel-ack
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=1 ns=1436259947 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=2 ns=1457100311 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=3 ns=2109292395 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=4 ns=2128038801 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=5 ns=2144349217 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=6 ns=2160632342 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=7 ns=2176983124 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=8 ns=2193453645 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=9 ns=2210045728 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=10 ns=2226282655 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=11 ns=2242667915 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=12 ns=2259022134 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=13 ns=2275384634 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=14 ns=2291768332 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=15 ns=2308246769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196646686 RMX1931 CTL_KICK id=0 kick=16 ns=2324486769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.197 recv_utc=2026-12-22T11:55:04.264+00:00 recv_mono_ns=2027196728918 RMX1931 MDP_PERF phase=kick slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.198 recv_utc=2026-12-22T11:55:04.265+00:00 recv_mono_ns=2027198371744 RMX1931 MDP_PERF phase=kick slot=1 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.200 recv_utc=2026-12-22T11:55:04.267+00:00 recv_mono_ns=2027199863559 RMX1931 MDP_PERF phase=kick slot=2 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.201 recv_utc=2026-12-22T11:55:04.268+00:00 recv_mono_ns=2027201371934 RMX1931 MDP_PERF phase=kick slot=3 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.203 recv_utc=2026-12-22T11:55:04.270+00:00 recv_mono_ns=2027203011570 RMX1931 MDP_PERF phase=kick slot=4 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.205 recv_utc=2026-12-22T11:55:04.272+00:00 recv_mono_ns=2027204540335 RMX1931 MDP_PERF phase=kick slot=5 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2027.206 recv_utc=2026-12-22T11:55:04.273+00:00 recv_mono_ns=2027205983789 RMX1931 MDP_PERF phase=read slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=200000000 mdp_clk_valid=1 units=Hz
+host=2027.207 recv_utc=2026-12-22T11:55:04.274+00:00 recv_mono_ns=2027207370352 RMX1931 DSI_ERROR_COUNTS id=0 ns=4611389112 worker_count=0 last_worker_ns=0 last_error=00000000 underflow_worker_count=0 reset_count=1 last_reset_ns=1129181926 reset_scope=all-sw-reset-entries-not-completion
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK_COUNTS id=0 seen=17 captured=16 limit=16 scope=ctl-start-not-panel-ack
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=1 ns=1436259947 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=2 ns=1457100311 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=3 ns=2109292395 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=4 ns=2128038801 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=5 ns=2144349217 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=6 ns=2160632342 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=7 ns=2176983124 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=8 ns=2193453645 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=9 ns=2210045728 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=10 ns=2226282655 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=11 ns=2242667915 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=12 ns=2259022134 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=13 ns=2275384634 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=14 ns=2291768332 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=15 ns=2308246769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.207 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207429233 RMX1931 CTL_KICK id=0 kick=16 ns=2324486769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2027.208 recv_utc=2026-12-22T11:55:04.275+00:00 recv_mono_ns=2027207796179 RMX1931 FRAME_END phase=sent
+host=2062.015 recv_utc=2026-12-22T11:55:39.082+00:00 recv_mono_ns=2062015208419 RMX1931 FRAME_BEGIN phase=held
+host=2062.015 recv_utc=2026-12-22T11:55:39.082+00:00 recv_mono_ns=2062015305251 RMX1931 MDP_PERF phase=kick slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.018 recv_utc=2026-12-22T11:55:39.085+00:00 recv_mono_ns=2062018367982 RMX1931 MDP_PERF phase=kick slot=1 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.020 recv_utc=2026-12-22T11:55:39.087+00:00 recv_mono_ns=2062020079709 RMX1931 MDP_PERF phase=kick slot=2 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.022 recv_utc=2026-12-22T11:55:39.089+00:00 recv_mono_ns=2062021689016 RMX1931 MDP_PERF phase=kick slot=3 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.024 recv_utc=2026-12-22T11:55:39.091+00:00 recv_mono_ns=2062023461175 RMX1931 MDP_PERF phase=kick slot=4 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.025 recv_utc=2026-12-22T11:55:39.092+00:00 recv_mono_ns=2062025303185 RMX1931 MDP_PERF phase=kick slot=5 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.027 recv_utc=2026-12-22T11:55:39.094+00:00 recv_mono_ns=2062027077234 RMX1931 MDP_PERF phase=read slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=200000000 mdp_clk_valid=1 units=Hz
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 DSI_ERROR_COUNTS id=0 ns=65367285391 worker_count=0 last_worker_ns=0 last_error=00000000 underflow_worker_count=0 reset_count=1 last_reset_ns=1129181926 reset_scope=all-sw-reset-entries-not-completion
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK_COUNTS id=0 seen=17 captured=16 limit=16 scope=ctl-start-not-panel-ack
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=1 ns=1436259947 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=2 ns=1457100311 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=3 ns=2109292395 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=4 ns=2128038801 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=5 ns=2144349217 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=6 ns=2160632342 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=7 ns=2176983124 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=8 ns=2193453645 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=9 ns=2210045728 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=10 ns=2226282655 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=11 ns=2242667915 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=12 ns=2259022134 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=13 ns=2275384634 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=14 ns=2291768332 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=15 ns=2308246769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028867014 RMX1931 CTL_KICK id=0 kick=16 ns=2324486769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.029 recv_utc=2026-12-22T11:55:39.096+00:00 recv_mono_ns=2062028950145 RMX1931 MDP_PERF phase=kick slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.031 recv_utc=2026-12-22T11:55:39.098+00:00 recv_mono_ns=2062030918057 RMX1931 MDP_PERF phase=kick slot=1 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.033 recv_utc=2026-12-22T11:55:39.100+00:00 recv_mono_ns=2062032554854 RMX1931 MDP_PERF phase=kick slot=2 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.034 recv_utc=2026-12-22T11:55:39.101+00:00 recv_mono_ns=2062034359504 RMX1931 MDP_PERF phase=kick slot=3 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.036 recv_utc=2026-12-22T11:55:39.103+00:00 recv_mono_ns=2062036139713 RMX1931 MDP_PERF phase=kick slot=4 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.038 recv_utc=2026-12-22T11:55:39.105+00:00 recv_mono_ns=2062037854791 RMX1931 MDP_PERF phase=kick slot=5 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.040 recv_utc=2026-12-22T11:55:39.107+00:00 recv_mono_ns=2062039660850 RMX1931 MDP_PERF phase=read slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=200000000 mdp_clk_valid=1 units=Hz
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041510951 RMX1931 DSI_ERROR_COUNTS id=0 ns=65569583047 worker_count=0 last_worker_ns=0 last_error=00000000 underflow_worker_count=0 reset_count=1 last_reset_ns=1129181926 reset_scope=all-sw-reset-entries-not-completion
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041510951 RMX1931 CTL_KICK_COUNTS id=0 seen=17 captured=16 limit=16 scope=ctl-start-not-panel-ack
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041510951 RMX1931 CTL_KICK id=0 kick=1 ns=1436259947 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041510951 RMX1931 CTL_KICK id=0 kick=2 ns=1457100311 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041510951 RMX1931 CTL_KICK id=0 kick=3 ns=2109292395 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041510951 RMX1931 CTL_KICK id=0 kick=4 ns=2128038801 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041579832 RMX1931 CTL_KICK id=0 kick=5 ns=2144349217 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041579832 RMX1931 CTL_KICK id=0 kick=6 ns=2160632342 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041579832 RMX1931 CTL_KICK id=0 kick=7 ns=2176983124 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041579832 RMX1931 CTL_KICK id=0 kick=8 ns=2193453645 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041579832 RMX1931 CTL_KICK id=0 kick=9 ns=2210045728 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041579832 RMX1931 CTL_KICK id=0 kick=10 ns=2226282655 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041579832 RMX1931 CTL_KICK id=0 kick=11 ns=2242667915 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041579832 RMX1931 CTL_KICK id=0 kick=12 ns=2259022134 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041579832 RMX1931 CTL_KICK id=0 kick=13 ns=2275384634 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041579832 RMX1931 CTL_KICK id=0 kick=14 ns=2291768332 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041579832 RMX1931 CTL_KICK id=0 kick=15 ns=2308246769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041579832 RMX1931 CTL_KICK id=0 kick=16 ns=2324486769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.042 recv_utc=2026-12-22T11:55:39.109+00:00 recv_mono_ns=2062041691434 RMX1931 MDP_PERF phase=kick slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.043 recv_utc=2026-12-22T11:55:39.110+00:00 recv_mono_ns=2062043345071 RMX1931 MDP_PERF phase=kick slot=1 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.045 recv_utc=2026-12-22T11:55:39.112+00:00 recv_mono_ns=2062045198691 RMX1931 MDP_PERF phase=kick slot=2 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.047 recv_utc=2026-12-22T11:55:39.114+00:00 recv_mono_ns=2062047158534 RMX1931 MDP_PERF phase=kick slot=3 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.049 recv_utc=2026-12-22T11:55:39.116+00:00 recv_mono_ns=2062048864561 RMX1931 MDP_PERF phase=kick slot=4 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.051 recv_utc=2026-12-22T11:55:39.118+00:00 recv_mono_ns=2062050549969 RMX1931 MDP_PERF phase=kick slot=5 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=0 mdp_clk_valid=0 units=Hz
+host=2062.052 recv_utc=2026-12-22T11:55:39.119+00:00 recv_mono_ns=2062052259047 RMX1931 MDP_PERF phase=read slot=0 core_clk_rate=165201120 max_core_clk_rate=460000000 mdp_clk_rate=200000000 mdp_clk_valid=1 units=Hz
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 DSI_ERROR_COUNTS id=0 ns=65774081277 worker_count=0 last_worker_ns=0 last_error=00000000 underflow_worker_count=0 reset_count=1 last_reset_ns=1129181926 reset_scope=all-sw-reset-entries-not-completion
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK_COUNTS id=0 seen=17 captured=16 limit=16 scope=ctl-start-not-panel-ack
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=1 ns=1436259947 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=2 ns=1457100311 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=3 ns=2109292395 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=4 ns=2128038801 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=5 ns=2144349217 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=6 ns=2160632342 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=7 ns=2176983124 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=8 ns=2193453645 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=9 ns=2210045728 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=10 ns=2226282655 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=11 ns=2242667915 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=12 ns=2259022134 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=13 ns=2275384634 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=14 ns=2291768332 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=15 ns=2308246769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.121+00:00 recv_mono_ns=2062053972085 RMX1931 CTL_KICK id=0 kick=16 ns=2324486769 status=00000000 fifo=11111010 intr=02000200 phase=after-start
+host=2062.054 recv_utc=2026-12-22T11:55:39.122+00:00 recv_mono_ns=2062054398702 RMX1931 FRAME_END phase=held
+host=2065.246 recv_utc=2026-12-22T11:55:42.313+00:00 recv_mono_ns=2065245640785 RMX1931 PANEL_READ phase=held-end intervention=1 id=0 cmd=0a begin_ns=66338474870 end_ns=66662172578 ret=-110 len=0 data=00 before_status=00000000 before_fifo=11111010 before_intr=02000200 after_status=00000013 after_fifo=11111010 after_intr=02000200
+host=2065.246 recv_utc=2026-12-22T11:55:42.313+00:00 recv_mono_ns=2065245640785 RMX1931 PANEL_READ phase=held-end skipped=already-attempted-or-inactive
+host=2065.246 recv_utc=2026-12-22T11:55:42.313+00:00 recv_mono_ns=2065245640785 RMX1931 PANEL_READ phase=held-end skipped=already-attempted-or-inactive

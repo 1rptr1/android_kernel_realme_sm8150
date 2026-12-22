@@ -340,6 +340,11 @@ static void rmx_frame_read(struct dpu_kms *dpu, struct rmx_frame_sample *s)
 		rmx_frame_range(s, base, 5, c->sspp[i].id, 0x0, 0x0, c->sspp[i].len);
 		rmx_frame_range(s, base, 5, c->sspp[i].id, 0x8, 0x28, c->sspp[i].len);
 		rmx_frame_range(s, base, 5, c->sspp[i].id, 0x30, 0x38, c->sspp[i].len);
+		/* REC1 geometry, multirect mode and REC1 format; no status clears. */
+		if (test_bit(DPU_SSPP_SMART_DMA_V1, &c->sspp[i].features) ||
+		    test_bit(DPU_SSPP_SMART_DMA_V2, &c->sspp[i].features))
+			rmx_frame_range(s, base, 5, c->sspp[i].id,
+					0x160, 0x17c, c->sspp[i].len);
 	}
 	for (i = 0; i < c->mixer_count; i++) {
 		unsigned int stage;

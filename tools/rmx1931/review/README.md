@@ -1,5 +1,26 @@
 # Diagnostic package review — 2026-12-22
 
+## Mixer-boundary candidate, not yet flashed
+
+Latest [four findings](split-findings.md), [kernel-only candidate diff](mixer-boundary-split.patch),
+[build log](build-split.log), and [new package pair](split-package.md).
+The candidate uses existing same-SSPP multirect, not two separately allocated
+DMA pipes. See the findings for corrected startup-series timing and the
+per-snapshot downstream route decode. Raw measurement excerpts:
+[run 1](run1-measurements.log), [run 2](run2-measurements.log),
+[run 3](run3-measurements.log).
+
+## Hardware test completed; original system restored
+
+See [three-run report](hardware-runs-20261222.md). One diagnostic install,
+three timed returns to TWRP, and one paired restore completed. Original
+boot/DTBO hashes verified; Android 14 boot completion verified over ADB.
+Visual outcomes differ across runs. Passive worker/underflow counts remained
+zero, with one unchanged reset entry per boot. Panel read timed out in run 1;
+all four returned `0x9c` in runs 2/3, requiring freshness validation before
+interpretation. No additional device experiment is authorized by this result.
+Earlier not-flashed statements below describe the pre-test package review.
+
 ## Current revision: error-worker/reset counters
 
 This revision supersedes the `1f8e27871c67` package below for review; retain

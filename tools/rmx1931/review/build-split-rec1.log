@@ -1,0 +1,90 @@
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  GEN     Makefile
+#
+# configuration written to .config
+#
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+Using /run/media/rptr/Common/rom_development/kernel-out/android17-display/.config as base
+Merging arch/arm64/configs/rmx1931_touch.fragment
+Merging arch/arm64/configs/rmx1931_storage.fragment
+Merging arch/arm64/configs/rmx1931_platform.fragment
+Merging tools/rmx1931/display.fragment
+#
+# merged configuration written to /run/media/rptr/Common/rom_development/kernel-out/android17-display/.config (needs make)
+#
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  GEN     Makefile
+#
+# configuration written to .config
+#
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  SYNC    include/config/auto.conf
+  GEN     Makefile
+  GEN     Makefile
+  CALL    /run/media/rptr/Common/rom_development/android_kernel_common_android17_6.18/scripts/checksyscalls.sh
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+ufs-stock-0.dtb 60 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+ufs-stock-1.dtb 60 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+ufs-stock-0.dtb 90 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+ufs-stock-1.dtb 90 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+MSM packet helper and one-slice fallback cases passed.
+Stock command sequences and all 128 DSC PPS bytes verified.
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+PASS: pattern, held brightness, invalid framebuffer and backlight failures
+PASS: DSI error-worker replay retention
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  GEN     Makefile
+  CALL    /run/media/rptr/Common/rom_development/android_kernel_common_android17_6.18/scripts/checksyscalls.sh
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  GEN     Makefile
+  CALL    /run/media/rptr/Common/rom_development/android_kernel_common_android17_6.18/scripts/checksyscalls.sh
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+/run/media/rptr/Common/rom_development/kernel-out/rmx1931-6.18-diagnostic/1ee59db7c4c3
+cd4f3b09b9a332167ccc2c6ca05d95f53734fc7ee04e5d1537cd348b86fac298  RMX1931-RESTORE-4.14.zip
+7afad26001a533592fa0e7dd841a47e4cc217ccc1a9a4a2d9f7b1a1db9e1fd48  RMX1931-DIAG-6.18.zip
+1ee59db7c4c3b54bed2cd623844a8873f58fef3bb2ef35bdbe7848b60f91b631  boot-diagnostic.img
+691258fe14d0b718645dabe35d3cec2909b6d8e1c5badf22a18441c729d1cf06  initramfs.cpio.gz
+dff421772f6442eda466888edc19449f7309570bc20f33fee5cd0a6bbcd3b975  Image.gz
+760de4f002dcf758057d4c242a55498948194eca5d722434a6001c510928ea91  rmx1931-board.dtb
+6d3fd3b21d696b4ff458e80f42df0b4d6c8da2f71054e904977af43408777154  config

@@ -1,0 +1,193 @@
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
+index 6f5d90b7b..7d444af74 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
+@@ -11,6 +11,7 @@
+ #include <linux/debugfs.h>
+ #include <linux/ktime.h>
+ #include <linux/bits.h>
++#include <linux/of.h>
+ 
+ #include <drm/drm_atomic.h>
+ #include <drm/drm_blend.h>
+@@ -861,6 +862,13 @@ static void dpu_crtc_atomic_begin(struct drm_crtc *crtc,
+ 	DRM_DEBUG_ATOMIC("crtc%d\n", crtc->base.id);
+ 
+ 	_dpu_crtc_check_and_setup_lm_bounds(crtc, crtc->state);
++	if (of_machine_is_compatible("realme,rmx1931"))
++		drm_info(crtc->dev,
++			 "RMX1931 SPLIT_COMMIT crtc=%u ns=%llu check_mixers=%u check_seam=%d active_mixers=%u active_seam=%d check_point=post-resource-assignment\n",
++			 crtc->base.id, ktime_get_ns(),
++			 cstate->rmx_split_check_mixers, cstate->rmx_split_check_seam,
++			 cstate->num_mixers,
++			 cstate->num_mixers == 2 ? cstate->lm_bounds[0].x2 : -1);
+ 
+ 	/* encoder will trigger pending mask now */
+ 	drm_for_each_encoder_mask(encoder, crtc->dev, crtc->state->encoder_mask)
+@@ -1501,6 +1509,13 @@ static int dpu_crtc_atomic_check(struct drm_crtc *crtc,
+ 			return rc;
+ 	}
+ 
++	/* Save exactly what the late plane-split check uses. Log once in the
++	 * actual commit callback, not on speculative/retried atomic checks.
++	 */
++	cstate->rmx_split_check_mixers = cstate->num_mixers;
++	cstate->rmx_split_check_seam = cstate->num_mixers == 2 ?
++		cstate->lm_bounds[0].x2 : -1;
++
+ 	/* FIXME: move this to dpu_plane_atomic_check? */
+ 	drm_atomic_crtc_state_for_each_plane_state(plane, pstate, crtc_state) {
+ 		struct dpu_plane_state *dpu_pstate = to_dpu_plane_state(pstate);
+@@ -1515,6 +1530,10 @@ static int dpu_crtc_atomic_check(struct drm_crtc *crtc,
+ 		if (!pstate->visible)
+ 			continue;
+ 
++		rc = dpu_plane_rmx1931_split(plane, state, crtc_state);
++		if (rc)
++			return rc;
++
+ 		dpu_pstate->needs_dirtyfb = needs_dirtyfb;
+ 	}
+ 
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
+index 94392b9b9..c2e3affcf 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.h
+@@ -218,6 +218,9 @@ struct dpu_crtc_state {
+ 
+ 	/* HW Resources reserved for the crtc */
+ 	u32 num_mixers;
++	/* Values used by the RMX1931 post-resource plane-split check. */
++	u32 rmx_split_check_mixers;
++	int rmx_split_check_seam;
+ 	struct dpu_crtc_mixer mixers[CRTC_DUAL_MIXERS];
+ 
+ 	u32 num_ctls;
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+index 2fe45e82a..34e50e0b9 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+@@ -340,6 +340,11 @@ static void rmx_frame_read(struct dpu_kms *dpu, struct rmx_frame_sample *s)
+ 		rmx_frame_range(s, base, 5, c->sspp[i].id, 0x0, 0x0, c->sspp[i].len);
+ 		rmx_frame_range(s, base, 5, c->sspp[i].id, 0x8, 0x28, c->sspp[i].len);
+ 		rmx_frame_range(s, base, 5, c->sspp[i].id, 0x30, 0x38, c->sspp[i].len);
++		/* REC1 geometry, multirect mode and REC1 format; no status clears. */
++		if (test_bit(DPU_SSPP_SMART_DMA_V1, &c->sspp[i].features) ||
++		    test_bit(DPU_SSPP_SMART_DMA_V2, &c->sspp[i].features))
++			rmx_frame_range(s, base, 5, c->sspp[i].id,
++					0x160, 0x17c, c->sspp[i].len);
+ 	}
+ 	for (i = 0; i < c->mixer_count; i++) {
+ 		unsigned int stage;
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+index 905524cee..cc194c6cb 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+@@ -9,6 +9,7 @@
+ 
+ #include <linux/debugfs.h>
+ #include <linux/dma-buf.h>
++#include <linux/of.h>
+ 
+ #include <drm/drm_atomic.h>
+ #include <drm/drm_atomic_uapi.h>
+@@ -1016,6 +1017,56 @@ static bool dpu_plane_try_multirect_parallel(struct dpu_sw_pipe *pipe, struct dp
+ 	return true;
+ }
+ 
++/* RMX1931 experiment: split only an unscaled linear RGB physical plane
++ * crossing the actual two-mixer seam. Reuse the existing multirect path;
++ * this intentionally does not pretend to reproduce two separate DMA SSPPs.
++ * Called after mixer assignment/bounds, before CRTC performance validation.
++ */
++int dpu_plane_rmx1931_split(struct drm_plane *plane,
++			  struct drm_atomic_state *state,
++			  const struct drm_crtc_state *crtc_state)
++{
++	struct drm_plane_state *new_state = drm_atomic_get_new_plane_state(state, plane);
++	const struct dpu_crtc_state *cstate = to_dpu_crtc_state(crtc_state);
++	struct dpu_plane_state *pstate;
++	struct dpu_sw_pipe_cfg *left, *right;
++	const struct msm_format *fmt;
++	int seam, left_width;
++
++	if (!of_machine_is_compatible("realme,rmx1931") ||
++	    dpu_use_virtual_planes || cstate->num_mixers != 2 || !new_state ||
++	    !new_state->visible || !new_state->fb)
++		return 0;
++	pstate = to_dpu_plane_state(new_state);
++	left = &pstate->pipe_cfg;
++	right = &pstate->r_pipe_cfg;
++	fmt = msm_framebuffer_format(new_state->fb);
++	seam = cstate->lm_bounds[0].x2;
++	if (drm_rect_width(&right->src_rect) ||
++	    ((new_state->src.x1 | new_state->src.y1 |
++	      new_state->src.x2 | new_state->src.y2) & 0xffff) ||
++	    new_state->rotation != DRM_MODE_ROTATE_0 ||
++	    new_state->fb->modifier != DRM_FORMAT_MOD_LINEAR ||
++	    MSM_FORMAT_IS_YUV(fmt) ||
++	    drm_rect_width(&left->src_rect) != drm_rect_width(&left->dst_rect) ||
++	    drm_rect_height(&left->src_rect) != drm_rect_height(&left->dst_rect) ||
++	    left->dst_rect.x1 >= seam || left->dst_rect.x2 <= seam)
++		return 0;
++
++	left_width = seam - left->dst_rect.x1;
++	*right = *left;
++	left->src_rect.x2 = left->src_rect.x1 + left_width;
++	left->dst_rect.x2 = seam;
++	right->src_rect.x1 = left->src_rect.x2;
++	right->dst_rect.x1 = seam;
++	if (!dpu_plane_try_multirect_parallel(&pstate->pipe, left,
++			&pstate->r_pipe, right, pstate->pipe.sspp, fmt,
++			_dpu_plane_get_kms(plane)->catalog->caps->max_linewidth))
++		return -E2BIG;
++
++	return dpu_plane_atomic_check_sspp(plane, state, crtc_state);
++}
++
+ static int dpu_plane_try_multirect_shared(struct dpu_plane_state *pstate,
+ 					  struct dpu_plane_state *prev_adjacent_pstate,
+ 					  const struct msm_format *fmt,
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.h
+index a3a6e9028..25c58b740 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.h
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.h
+@@ -73,6 +73,10 @@ void dpu_plane_danger_signal_ctrl(struct drm_plane *plane, bool enable);
+ static inline void dpu_plane_danger_signal_ctrl(struct drm_plane *plane, bool enable) {}
+ #endif
+ 
++int dpu_plane_rmx1931_split(struct drm_plane *plane,
++			  struct drm_atomic_state *state,
++			  const struct drm_crtc_state *crtc_state);
++
+ int dpu_assign_plane_resources(struct dpu_global_state *global_state,
+ 			       struct drm_atomic_state *state,
+ 			       struct drm_crtc *crtc,
+diff --git a/tools/rmx1931/check-pattern.py b/tools/rmx1931/check-pattern.py
+index f41c50c71..eda8945d1 100644
+--- a/tools/rmx1931/check-pattern.py
++++ b/tools/rmx1931/check-pattern.py
+@@ -75,8 +75,9 @@ filter_start = init_source.index("\n\t\t\t\t/dsi_err_worker: status=/")
+ filter_end = init_source.index("\n\t\t\t' >/dev/ttyGS0", filter_start)
+ replay = subprocess.check_output(
+     ["busybox", "awk", init_source[filter_start:filter_end]],
+-    input="[ 1.0] dsi_err_worker: status=8\n[ 2.0] dsi_err_worker: status=4\n[ 3.0] unrelated\n",
++    input="[ 1.0] dsi_err_worker: status=8\n[ 2.0] dsi_err_worker: status=4\n[ 2.5] RMX1931 SPLIT_COMMIT check_mixers=2 check_seam=540\n[ 3.0] unrelated\n",
+     text=True)
+ assert "status=8" in replay and "status=4" in replay
+ assert "unrelated" not in replay
++assert "SPLIT_COMMIT check_mixers=2 check_seam=540" in replay
+ print("PASS: DSI error-worker replay retention")
+diff --git a/tools/rmx1931/init b/tools/rmx1931/init
+index 04dd5e3a9..a37a71ae1 100644
+--- a/tools/rmx1931/init
++++ b/tools/rmx1931/init
+@@ -174,7 +174,7 @@ while :; do
+ 					print "RMX1931 TRACE " $0
+ 					next
+ 				}
+-				/RMX1931 DSI_STAGE=/ || /DSI DMA timeout/ ||
++				/RMX1931 DSI_STAGE=/ || /DSI DMA timeout/ || /RMX1931 SPLIT_COMMIT/ ||
+ 				/RMX1931 (DSI_SERIES|MDP_SERIES)/ ||
+ 				/RMX1931 DSI_FAST/ || /RMX1931 DSI_BUFFER/ ||
+ 				/RMX1931 DSI_LINK/ || /RMX1931 DSI_RESET/ ||

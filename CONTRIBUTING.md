@@ -438,3 +438,102 @@ installer expects the older diagnostic hash.
 Normal-shutdown recovery is unchanged and remains dependent on display
 locks. No hardware-key combination has been verified here, no recovery-risk
 acceptance has been inferred, and nothing has been flashed or pushed.
+
+## Hardware test update — 2026-12-22
+
+The later explicit user confirmation authorized the planned test. One
+diagnostic installation, three boots without intermediate reflashes, and one
+final paired restore completed. All three timed returns to TWRP succeeded;
+original boot/DTBO hashes and restored Android 14 boot completion were
+verified. This supersedes the pre-test not-flashed status above.
+
+See [hardware run report](tools/rmx1931/review/hardware-runs-20261222.md)
+for per-run user observations, raw-log hashes, counts and limitations.
+Run 1 had a persistent thin middle grey line plus Realme logo; run 2 had a
+brief ~2 mm line followed by a black screen (subsequently clarified by the
+user); run 3 had no line.
+Recorded held start/done counts were 17, 16, 15. Worker/underflow-worker counts
+were zero and the reset-entry count remained one in the passive snapshots.
+Run 1 DCS read timed out; runs 2/3 returned `0x9c` for every command, requiring
+validation before interpretation. No reset suppression or mixer split was
+performed. Reports and host-observer adjustments are saved locally, not yet
+committed or pushed by this test step.
+The runs finished, Android 14 is restored, and the build log you attached matches the hashes I reviewed (the same output as before). Here is what the results support. I only have your summary, not the capture lines.
+
+The error-worker idea is largely refuted. The counters are cumulative, so a worker count of zero by the end of the hold means the worker never ran in those runs, and no reset beyond the startup ones happened. That leaves the soft-reset abort explanation unsupported. The residual caveat: an underflow could still have set a FIFO bit without the worker firing, so the FIFO series still needs reading.
+
+The panel read needs care.
+
+Run 1's timeout is inconclusive, as the table says.
+0x9c is the standard healthy value for the power-mode command (0x0A): booster on, sleep out, normal mode, display on. If that read is valid, the panel believes it is awake and displaying. That moves attention away from a dead or sleeping panel.
+If all four commands returned 0x9c, I wouldn't trust any of them. 0x0E, 0x0F and 0x05 should normally return different values, often 0x00. An identical byte for every command suggests the host is returning a stale receive buffer, not four separate panel answers. Please check which commands returned what in runs 2 and 3.
+A validation test for a later image: add a read of a register with a known different value, such as pixel format (0x0C) or a panel ID byte (0xDA).
+
+The visuals are the interesting part. A persistent line, then a brief line, then no line, means some runs do change the panel after the first burst. A line that disappears also doesn't fit "later frames never reach the panel". Please tell me what the screen showed after the brief line vanished: the logo, black, or something else.
+
+What I need, per run: paste these lines, or commit the captures, so I can match the readings to each visual outcome.
+
+DSI_ERROR_COUNTS and CTL_KICK_COUNTS
+the CTL_KICK entries (status, fifo and intr for each kick)
+MDP_PERF at each phase
+all PANEL_READ lines
+
+The thing to look for is whether the FIFO or interrupt words or the clocks differ between the persistent-line run and the no-line run. Until I see them, I wouldn't change any code.
+
+## Four findings and split candidate — 2026-12-22
+
+The subsequent explicit request authorized implementing a minimal candidate
+and preparing it for review. See [four findings](tools/rmx1931/review/split-findings.md),
+[candidate-only diff](tools/rmx1931/review/mixer-boundary-split.patch),
+[build log](tools/rmx1931/review/build-split.log), and
+[new paired package list](tools/rmx1931/review/split-package.md).
+
+Raw requested measurement lines, retaining host/kernel timestamps and phase
+delimiters: [run 1](tools/rmx1931/review/run1-measurements.log),
+[run 2](tools/rmx1931/review/run2-measurements.log),
+[run 3](tools/rmx1931/review/run3-measurements.log). Duplicated debugfs aliases
+are retained, not counted as new kicks or boots.
+
+Important corrections to the working theory:
+
+- The 0/10/50/100 series starts at host power-on, not at the first pixel
+  kick. All four samples precede first CTL start. Bit7 is set in initial
+  pre-reset samples, but later startup and retained CTL samples are clear;
+  no true delayed post-CTL series exists in these captures.
+- Android 14 clock/core_perf attempt returned no result: su is unavailable.
+  Screen-on/animation sampling was skipped under the agreed exception.
+- The local downstream and upstream common pipe field tables/IDs match.
+  4.14 EXT2=0x22 appears at slots0/1 only; slots2..5 have zero extensions.
+  ID11 source X is 540, not missing. 6.18 held stages solo VIG0 on both LMs.
+- Existing physical second-pipe plumbing means two parallel rectangles on
+  the same SSPP. Two separate SSPPs require the virtual resource path, which
+  is not enabled. The candidate tests that same-SSPP split explicitly, not
+  a disguised recreation of two downstream DMA pipes.
+
+The candidate is RMX1931-gated and only splits an unscaled integer linear
+RGB physical plane crossing the actual assigned two-mixer seam. No packet,
+PPS, reset, clock policy or diagnostic-read behavior change is bundled.
+It builds and its package manifest verifies, but it has not been flashed:
+the request also explicitly requires reviewing the diff/findings first.
+Android 14 remains the last verified installed system.
+
+## Candidate review follow-up: publication, seam and REC1
+
+The updated [diff](tools/rmx1931/review/mixer-boundary-split.patch) includes
+the board-gated split and the requested diagnostics. The seam is taken in
+the CRTC atomic check only after current resources and LM bounds are assigned,
+not from the earlier plane check. Software metadata saves the checked mixer
+count/seam; `SPLIT_COMMIT` logs it once per enabled CRTC commit with active
+values, and replay retains that line.
+
+Passive SmartDMA SSPP snapshots now include REC1 0x160..0x17c: geometry,
+multirect mode and format. CTL EXT3 0xa0/0xa4 was already captured and remains
+so. [Findings](tools/rmx1931/review/split-findings.md) document those offsets,
+the expected two-rectangle coordinates and the remaining same-SSPP versus
+two-DMA difference. No panel-read/reset/recovery behavior was changed.
+
+Latest candidate: `1ee59db7c4c3`, superseding prior unflashed split packages.
+See [package hashes](tools/rmx1931/review/split-package.md) and
+[build log](tools/rmx1931/review/build-split-rec1.log). Build/tests and all
+seven manifest checks passed. These review files and prior three-run evidence
+are being published to the requested branch. No new flash was performed.

@@ -75,8 +75,9 @@ filter_start = init_source.index("\n\t\t\t\t/dsi_err_worker: status=/")
 filter_end = init_source.index("\n\t\t\t' >/dev/ttyGS0", filter_start)
 replay = subprocess.check_output(
     ["busybox", "awk", init_source[filter_start:filter_end]],
-    input="[ 1.0] dsi_err_worker: status=8\n[ 2.0] dsi_err_worker: status=4\n[ 3.0] unrelated\n",
+    input="[ 1.0] dsi_err_worker: status=8\n[ 2.0] dsi_err_worker: status=4\n[ 2.5] RMX1931 SPLIT_COMMIT check_mixers=2 check_seam=540\n[ 3.0] unrelated\n",
     text=True)
 assert "status=8" in replay and "status=4" in replay
 assert "unrelated" not in replay
+assert "SPLIT_COMMIT check_mixers=2 check_seam=540" in replay
 print("PASS: DSI error-worker replay retention")

@@ -218,6 +218,9 @@ struct dpu_crtc_state {
 
 	/* HW Resources reserved for the crtc */
 	u32 num_mixers;
+	/* Values used by the RMX1931 post-resource plane-split check. */
+	u32 rmx_split_check_mixers;
+	int rmx_split_check_seam;
 	struct dpu_crtc_mixer mixers[CRTC_DUAL_MIXERS];
 
 	u32 num_ctls;
