@@ -22,6 +22,7 @@ done < tools/rmx1931/display.fragment
 python3 tools/rmx1931/check-panel.py
 python3 tools/rmx1931/panel-data.py
 python3 tools/rmx1931/check-pattern.py
+bash tools/rmx1931/check-readback.sh
 "${kbuild[@]}" drivers/gpu/drm/panel/panel-samsung-sofef03f-m.o \
     arch/arm64/kernel/rmx1931-display.dtb.o arch/arm64/kernel/rmx1931-fdt.o
 if [[ ${1:-} == --image ]]; then

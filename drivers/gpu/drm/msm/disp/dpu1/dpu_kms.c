@@ -470,7 +470,21 @@ static int rmx_panel_read_show(struct seq_file *m, void *unused)
 		msm_dsi_rmx1931_panel_read(dpu->base.dsi[i], m);
 	return 0;
 }
-DEFINE_SHOW_ATTRIBUTE(rmx_panel_read);
+/* Preallocate before the one-shot intervention: seq_file growth must not
+ * rerun a side-effecting show and discard the first attempt's evidence.
+ */
+static int rmx_panel_read_open(struct inode *inode, struct file *file)
+{
+	return single_open_size(file, rmx_panel_read_show, inode->i_private, 16384);
+}
+
+static const struct file_operations rmx_panel_read_fops = {
+	.owner = THIS_MODULE,
+	.open = rmx_panel_read_open,
+	.read = seq_read,
+	.llseek = seq_lseek,
+	.release = single_release,
+};
 
 static int dpu_kms_debugfs_init(struct msm_kms *kms, struct drm_minor *minor)
 {

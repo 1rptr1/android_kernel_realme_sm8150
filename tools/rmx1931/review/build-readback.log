@@ -1,0 +1,357 @@
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  GEN     Makefile
+#
+# configuration written to .config
+#
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+Using /run/media/rptr/Common/rom_development/kernel-out/android17-display/.config as base
+Merging arch/arm64/configs/rmx1931_touch.fragment
+Merging arch/arm64/configs/rmx1931_storage.fragment
+Merging arch/arm64/configs/rmx1931_platform.fragment
+Merging tools/rmx1931/display.fragment
+#
+# merged configuration written to /run/media/rptr/Common/rom_development/kernel-out/android17-display/.config (needs make)
+#
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  GEN     Makefile
+#
+# configuration written to .config
+#
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  SYNC    include/config/auto.conf
+  GEN     Makefile
+  GEN     Makefile
+  UPD     include/config/kernel.release
+  UPD     include/generated/utsrelease.h
+  CALL    /run/media/rptr/Common/rom_development/android_kernel_common_android17_6.18/scripts/checksyscalls.sh
+  CC      drivers/gpu/drm/msm/msm_gpu.o
+  CC      drivers/gpu/drm/msm/disp/dpu1/dpu_kms.o
+  CC      drivers/gpu/drm/msm/disp/msm_disp_snapshot_util.o
+  CC      drivers/gpu/drm/msm/dsi/dsi_host.o
+  AR      drivers/gpu/drm/msm/built-in.a
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+ufs-stock-0.dtb 60 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+ufs-stock-1.dtb 60 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+ufs-stock-0.dtb 90 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+ufs-stock-1.dtb 90 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+MSM packet helper and one-slice fallback cases passed.
+Stock command sequences and all 128 DSC PPS bytes verified.
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+PASS: pattern, held brightness, invalid framebuffer and backlight failures
+PASS: DSI error-worker replay retention
+PASS: diagnostic DCS clear/count/channel/type validation
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  GEN     Makefile
+  CALL    /run/media/rptr/Common/rom_development/android_kernel_common_android17_6.18/scripts/checksyscalls.sh
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+make[1]: Entering directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+  GEN     Makefile
+  CALL    /run/media/rptr/Common/rom_development/android_kernel_common_android17_6.18/scripts/checksyscalls.sh
+  CC      init/version.o
+  CC      kernel/sys.o
+  CC      drivers/base/firmware_loader/main.o
+  AR      init/built-in.a
+  CC      kernel/module/main.o
+  AR      drivers/gpu/drm/built-in.a
+  AR      drivers/gpu/built-in.a
+  GEN     kernel/kheaders_data.tar.xz
+  AR      drivers/base/firmware_loader/built-in.a
+  AR      drivers/base/built-in.a
+  AR      drivers/built-in.a
+  AR      kernel/module/built-in.a
+  AR      kernel/built-in.a
+  CC [M]  kernel/kheaders.o
+  AR      built-in.a
+  AR      vmlinux.a
+  LD      vmlinux.o
+  GEN     .vmlinux.objs
+  MODPOST Module.symvers
+  UPD     include/generated/utsversion.h
+  CC      init/version-timestamp.o
+  CC [M]  arch/arm64/geniezone/gzvm.mod.o
+  CC [M]  .module-common.o
+  CC [M]  kernel/time/time_test.mod.o
+  CC [M]  kernel/kheaders.mod.o
+  CC [M]  mm/zsmalloc.mod.o
+  CC [M]  fs/ext4/ext4-inode-test.mod.o
+  CC [M]  fs/fat/fat_test.mod.o
+  CC [M]  fs/netfs/netfs.mod.o
+  CC [M]  lib/kunit/kunit.mod.o
+  CC [M]  lib/kunit/kunit-test.mod.o
+  CC [M]  lib/kunit/platform-test.mod.o
+  CC [M]  lib/kunit/kunit-example-test.mod.o
+  CC [M]  lib/crc/crc-ccitt.mod.o
+  CC [M]  lib/crypto/libarc4.mod.o
+  CC [M]  drivers/clk/clk-test.mod.o
+  CC [M]  drivers/clk/clk-gate_test.mod.o
+  CC [M]  drivers/clk/clk_kunit_helpers.mod.o
+  CC [M]  drivers/virtio/virtio_pci_modern_dev.mod.o
+  CC [M]  drivers/virtio/virtio_pci_legacy_dev.mod.o
+  CC [M]  drivers/virtio/virtio_pci.mod.o
+  CC [M]  drivers/virtio/virtio_balloon.mod.o
+  CC [M]  drivers/char/hw_random/cctrng.mod.o
+  CC [M]  drivers/char/virtio_console.mod.o
+  CC [M]  drivers/base/regmap/regmap-kunit.mod.o
+  CC [M]  drivers/base/regmap/regmap-ram.mod.o
+  CC [M]  drivers/base/regmap/regmap-raw-ram.mod.o
+  KSYMS   .tmp_vmlinux0.kallsyms.S
+  AS      .tmp_vmlinux0.kallsyms.o
+  LD      .tmp_vmlinux1
+  CC [M]  drivers/block/virtio_blk.mod.o
+  CC [M]  drivers/block/zram/zram.mod.o
+  CC [M]  drivers/misc/open-dice.mod.o
+  CC [M]  drivers/misc/vcpu_stall_detector.mod.o
+  CC [M]  drivers/net/macsec.mod.o
+  CC [M]  drivers/net/mii.mod.o
+  CC [M]  drivers/net/can/dev/can-dev.mod.o
+  CC [M]  drivers/net/can/vcan.mod.o
+  CC [M]  drivers/net/can/slcan/slcan.mod.o
+  CC [M]  drivers/net/ppp/ppp_generic.mod.o
+  CC [M]  drivers/net/ppp/bsd_comp.mod.o
+  CC [M]  drivers/net/ppp/ppp_deflate.mod.o
+  CC [M]  drivers/net/ppp/ppp_mppe.mod.o
+  CC [M]  drivers/net/ppp/pppox.mod.o
+  CC [M]  drivers/net/ppp/pptp.mod.o
+  CC [M]  drivers/net/slip/slhc.mod.o
+  CC [M]  drivers/net/wwan/wwan.mod.o
+  CC [M]  drivers/net/usb/rtl8150.mod.o
+  CC [M]  drivers/net/usb/r8152.mod.o
+  CC [M]  drivers/net/usb/asix.mod.o
+  CC [M]  drivers/net/usb/ax88179_178a.mod.o
+  CC [M]  drivers/net/usb/cdc_ether.mod.o
+  CC [M]  drivers/net/usb/cdc_eem.mod.o
+  CC [M]  drivers/net/usb/usbnet.mod.o
+  CC [M]  drivers/net/usb/cdc_ncm.mod.o
+  NM      .tmp_vmlinux1.syms
+  CC [M]  drivers/net/usb/aqc111.mod.o
+  CC [M]  drivers/net/usb/r8153_ecm.mod.o
+  CC [M]  drivers/usb/mon/usbmon.mod.o
+  CC [M]  drivers/usb/class/cdc-acm.mod.o
+  CC [M]  drivers/usb/serial/usbserial.mod.o
+  CC [M]  drivers/usb/serial/ftdi_sio.mod.o
+  CC [M]  drivers/input/tests/input_test.mod.o
+  CC [M]  drivers/rtc/test_rtc_lib.mod.o
+  CC [M]  drivers/ptp/ptp.mod.o
+  CC [M]  drivers/power/sequencing/pwrseq-core.mod.o
+  CC [M]  drivers/hid/hid-uclogic-test.mod.o
+  CC [M]  drivers/of/of_kunit_helpers.mod.o
+  CC [M]  drivers/iio/test/iio-test-format.mod.o
+  CC [M]  drivers/perf/dwc_pcie_pmu.mod.o
+  CC [M]  drivers/android/tests/binder_alloc_kunit.mod.o
+  CC [M]  drivers/pps/pps_core.mod.o
+  CC [M]  drivers/bluetooth/hci_uart.mod.o
+  CC [M]  drivers/bluetooth/btsdio.mod.o
+  CC [M]  drivers/bluetooth/btbcm.mod.o
+  CC [M]  drivers/bluetooth/btqca.mod.o
+  CC [M]  drivers/thunderbolt/thunderbolt.mod.o
+  CC [M]  drivers/hwtracing/coresight/coresight.mod.o
+  CC [M]  drivers/hwtracing/coresight/coresight-funnel.mod.o
+  CC [M]  drivers/hwtracing/coresight/coresight-replicator.mod.o
+  CC [M]  drivers/hwtracing/coresight/coresight-etm4x.mod.o
+  CC [M]  drivers/hwtracing/coresight/coresight-trbe.mod.o
+  CC [M]  drivers/gnss/gnss.mod.o
+  CC [M]  sound/soc/soc-topology-test.mod.o
+  CC [M]  sound/soc/soc-utils-test.mod.o
+  CC [M]  net/core/dev_addr_lists_test.mod.o
+  CC [M]  net/8021q/8021q.mod.o
+  CC [M]  net/vmw_vsock/vmw_vsock_virtio_transport.mod.o
+  CC [M]  net/can/can.mod.o
+  CC [M]  net/can/can-raw.mod.o
+  CC [M]  net/can/can-bcm.mod.o
+  CC [M]  net/can/can-gw.mod.o
+  CC [M]  net/bluetooth/bluetooth.mod.o
+  CC [M]  net/bluetooth/rfcomm/rfcomm.mod.o
+  CC [M]  net/bluetooth/hidp/hidp.mod.o
+  CC [M]  net/l2tp/l2tp_core.mod.o
+  CC [M]  net/l2tp/l2tp_ppp.mod.o
+  CC [M]  net/tipc/tipc.mod.o
+  CC [M]  net/tipc/tipc_diag.mod.o
+  CC [M]  net/rfkill/rfkill.mod.o
+  CC [M]  net/9p/9pnet.mod.o
+  CC [M]  net/9p/9pnet_fd.mod.o
+  CC [M]  net/6lowpan/6lowpan.mod.o
+  CC [M]  net/6lowpan/nhc_dest.mod.o
+  CC [M]  net/6lowpan/nhc_fragment.mod.o
+  CC [M]  net/6lowpan/nhc_hop.mod.o
+  CC [M]  net/6lowpan/nhc_ipv6.mod.o
+  CC [M]  net/6lowpan/nhc_mobility.mod.o
+  CC [M]  net/6lowpan/nhc_routing.mod.o
+  CC [M]  net/6lowpan/nhc_udp.mod.o
+  CC [M]  net/ieee802154/6lowpan/ieee802154_6lowpan.mod.o
+  CC [M]  net/ieee802154/ieee802154.mod.o
+  CC [M]  net/ieee802154/ieee802154_socket.mod.o
+  CC [M]  net/mac802154/mac802154.mod.o
+  CC [M]  net/nfc/nfc.mod.o
+  LD [M]  arch/arm64/geniezone/gzvm.ko
+  LD [M]  kernel/time/time_test.ko
+  LD [M]  kernel/kheaders.ko
+  LD [M]  mm/zsmalloc.ko
+  LD [M]  fs/ext4/ext4-inode-test.ko
+  LD [M]  fs/fat/fat_test.ko
+  LD [M]  fs/netfs/netfs.ko
+  LD [M]  lib/kunit/kunit.ko
+  LD [M]  lib/kunit/kunit-test.ko
+  LD [M]  lib/kunit/platform-test.ko
+  LD [M]  lib/kunit/kunit-example-test.ko
+  LD [M]  lib/crc/crc-ccitt.ko
+  LD [M]  lib/crypto/libarc4.ko
+  LD [M]  drivers/clk/clk-test.ko
+  LD [M]  drivers/clk/clk-gate_test.ko
+  LD [M]  drivers/clk/clk_kunit_helpers.ko
+  LD [M]  drivers/virtio/virtio_pci_modern_dev.ko
+  LD [M]  drivers/virtio/virtio_pci_legacy_dev.ko
+  LD [M]  drivers/virtio/virtio_pci.ko
+  LD [M]  drivers/virtio/virtio_balloon.ko
+  LD [M]  drivers/char/hw_random/cctrng.ko
+  LD [M]  drivers/char/virtio_console.ko
+  LD [M]  drivers/base/regmap/regmap-kunit.ko
+  LD [M]  drivers/base/regmap/regmap-ram.ko
+  LD [M]  drivers/base/regmap/regmap-raw-ram.ko
+  LD [M]  drivers/block/virtio_blk.ko
+  LD [M]  drivers/block/zram/zram.ko
+  LD [M]  drivers/misc/open-dice.ko
+  LD [M]  drivers/misc/vcpu_stall_detector.ko
+  LD [M]  drivers/net/macsec.ko
+  LD [M]  drivers/net/mii.ko
+  LD [M]  drivers/net/can/dev/can-dev.ko
+  LD [M]  drivers/net/can/vcan.ko
+  LD [M]  drivers/net/can/slcan/slcan.ko
+  LD [M]  drivers/net/ppp/ppp_generic.ko
+  LD [M]  drivers/net/ppp/bsd_comp.ko
+  LD [M]  drivers/net/ppp/ppp_deflate.ko
+  LD [M]  drivers/net/ppp/ppp_mppe.ko
+  LD [M]  drivers/net/ppp/pptp.ko
+  LD [M]  drivers/net/slip/slhc.ko
+  LD [M]  drivers/net/ppp/pppox.ko
+  LD [M]  drivers/net/wwan/wwan.ko
+  LD [M]  drivers/net/usb/rtl8150.ko
+  LD [M]  drivers/net/usb/r8152.ko
+  LD [M]  drivers/net/usb/asix.ko
+  LD [M]  drivers/net/usb/ax88179_178a.ko
+  LD [M]  drivers/net/usb/cdc_ether.ko
+  LD [M]  drivers/net/usb/cdc_eem.ko
+  LD [M]  drivers/net/usb/usbnet.ko
+  LD [M]  drivers/net/usb/cdc_ncm.ko
+  LD [M]  drivers/net/usb/aqc111.ko
+  LD [M]  drivers/net/usb/r8153_ecm.ko
+  LD [M]  drivers/usb/mon/usbmon.ko
+  LD [M]  drivers/usb/class/cdc-acm.ko
+  LD [M]  drivers/usb/serial/usbserial.ko
+  LD [M]  drivers/usb/serial/ftdi_sio.ko
+  LD [M]  drivers/input/tests/input_test.ko
+  LD [M]  drivers/rtc/test_rtc_lib.ko
+  LD [M]  drivers/ptp/ptp.ko
+  LD [M]  drivers/power/sequencing/pwrseq-core.ko
+  LD [M]  drivers/hid/hid-uclogic-test.ko
+  LD [M]  drivers/of/of_kunit_helpers.ko
+  LD [M]  drivers/iio/test/iio-test-format.ko
+  LD [M]  drivers/perf/dwc_pcie_pmu.ko
+  LD [M]  drivers/android/tests/binder_alloc_kunit.ko
+  LD [M]  drivers/pps/pps_core.ko
+  LD [M]  drivers/bluetooth/hci_uart.ko
+  LD [M]  drivers/bluetooth/btsdio.ko
+  LD [M]  drivers/bluetooth/btbcm.ko
+  LD [M]  drivers/bluetooth/btqca.ko
+  LD [M]  drivers/thunderbolt/thunderbolt.ko
+  LD [M]  drivers/hwtracing/coresight/coresight.ko
+  LD [M]  drivers/hwtracing/coresight/coresight-funnel.ko
+  LD [M]  drivers/hwtracing/coresight/coresight-replicator.ko
+  LD [M]  drivers/hwtracing/coresight/coresight-etm4x.ko
+  LD [M]  drivers/hwtracing/coresight/coresight-trbe.ko
+  LD [M]  drivers/gnss/gnss.ko
+  LD [M]  sound/soc/soc-topology-test.ko
+  LD [M]  sound/soc/soc-utils-test.ko
+  LD [M]  net/core/dev_addr_lists_test.ko
+  LD [M]  net/8021q/8021q.ko
+  LD [M]  net/vmw_vsock/vmw_vsock_virtio_transport.ko
+  LD [M]  net/can/can.ko
+  LD [M]  net/can/can-raw.ko
+  LD [M]  net/can/can-bcm.ko
+  LD [M]  net/can/can-gw.ko
+  LD [M]  net/bluetooth/bluetooth.ko
+  LD [M]  net/bluetooth/rfcomm/rfcomm.ko
+  LD [M]  net/bluetooth/hidp/hidp.ko
+  LD [M]  net/l2tp/l2tp_core.ko
+  LD [M]  net/l2tp/l2tp_ppp.ko
+  LD [M]  net/tipc/tipc.ko
+  LD [M]  net/tipc/tipc_diag.ko
+  LD [M]  net/rfkill/rfkill.ko
+  LD [M]  net/9p/9pnet.ko
+  LD [M]  net/9p/9pnet_fd.ko
+  LD [M]  net/6lowpan/6lowpan.ko
+  LD [M]  net/6lowpan/nhc_dest.ko
+  LD [M]  net/6lowpan/nhc_fragment.ko
+  LD [M]  net/6lowpan/nhc_hop.ko
+  LD [M]  net/6lowpan/nhc_ipv6.ko
+  LD [M]  net/6lowpan/nhc_mobility.ko
+  LD [M]  net/6lowpan/nhc_routing.ko
+  LD [M]  net/6lowpan/nhc_udp.ko
+  LD [M]  net/ieee802154/6lowpan/ieee802154_6lowpan.ko
+  LD [M]  net/ieee802154/ieee802154.ko
+  LD [M]  net/ieee802154/ieee802154_socket.ko
+  LD [M]  net/mac802154/mac802154.ko
+  LD [M]  net/nfc/nfc.ko
+  KSYMS   .tmp_vmlinux1.kallsyms.S
+  AS      .tmp_vmlinux1.kallsyms.o
+  LD      .tmp_vmlinux2
+  NM      .tmp_vmlinux2.syms
+  KSYMS   .tmp_vmlinux2.kallsyms.S
+  AS      .tmp_vmlinux2.kallsyms.o
+  LD      vmlinux.unstripped
+  NM      System.map
+  SORTTAB vmlinux.unstripped
+make[4]: Nothing to be done for 'vmlinux.unstripped'.
+  OBJCOPY vmlinux
+  GEN     modules.builtin.modinfo
+  GEN     modules.builtin
+  OBJCOPY arch/arm64/boot/Image
+  GZIP    arch/arm64/boot/Image.gz
+make[1]: Leaving directory '/run/media/rptr/Common/rom_development/kernel-out/android17-display'
+/run/media/rptr/Common/rom_development/kernel-out/rmx1931-6.18-diagnostic/a8000dc95984
+9e69ab6294b3b0a50e6f1a1bca0665f4069adcffae6b0b86abf76d9db954163a  RMX1931-RESTORE-4.14.zip
+2a449a695f1d7597b4b3011403a571b36a2b01faa37b06a95a2645b41a75031b  RMX1931-DIAG-6.18.zip
+a8000dc95984cde79a180c3f54db0a23aba06b0378ab9400e1b047a4a6b84b77  boot-diagnostic.img
+37e9bce42ad97606a99e4a2fdaf9743ac857ab4c62543ba6b134e2b1bb8182fc  initramfs.cpio.gz
+a8618d945d4d57cdad8971a4c59984c80b9646205b784261d5fb9a0f598cb31a  Image.gz
+760de4f002dcf758057d4c242a55498948194eca5d722434a6001c510928ea91  rmx1931-board.dtb
+6d3fd3b21d696b4ff458e80f42df0b4d6c8da2f71054e904977af43408777154  config

@@ -1,5 +1,14 @@
 # Diagnostic package review — 2026-12-22
 
+## Readback-validation candidate — not flashed
+
+[Review contract and new package pair](readback-validation.md),
+[incremental diff](readback-validation.patch), [build log](build-readback.log).
+Changes only the once-last intervention: contrasting 0x0C first, raw
+request/readback/count recording, and conservative one-byte framing checks.
+Geometry, clocks, reset and recovery behavior remain unchanged. The prior
+same-SSPP split stays in this baseline; no two-SSPP experiment is included.
+
 ## Post-split source investigation
 
 [Findings](post-split-investigation.md) and [comparison script](compare-dsc-dsi.py).

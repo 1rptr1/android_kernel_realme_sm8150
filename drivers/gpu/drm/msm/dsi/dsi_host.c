@@ -25,6 +25,7 @@
 #include <drm/drm_of.h>
 
 #include "dsi.h"
+#include "rmx1931_readback.h"
 #include "dsi.xml.h"
 #include "sfpb.xml.h"
 #include "dsi_cfg.h"
@@ -157,6 +158,13 @@ struct msm_dsi_host {
 	} rmx_kicks[16];
 	unsigned int rmx_kicks_seen;
 	bool rmx_panel_read_done;
+	/* Only accessed under cmd_mutex during the explicit final intervention. */
+	struct {
+		bool active, clear_seen, rx_seen, tx_seen;
+		u32 cleared_ctrl, rx_ctrl, rx_data[4];
+		u8 header[4], tx_header[4];
+		enum rmx1931_rx_result check;
+	} rmx_rx;
 	struct {
 		u64 worker_count, last_worker_ns;
 		u64 underflow_worker_count;
@@ -481,7 +489,8 @@ void msm_dsi_rmx1931_kick_sample(struct msm_dsi *dsi)
  */
 void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m)
 {
-	static const u8 commands[] = { 0x0a, 0x0e, 0x0f, 0x05 };
+	/* Contrast first, power-mode last; no expected 0x0c value assumed. */
+	static const u8 commands[] = { 0x0c, 0x05, 0x0f, 0x0e, 0x0a };
 	struct msm_dsi_host *h;
 	unsigned int i;
 
@@ -507,6 +516,8 @@ void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m)
 	for (i = 0; i < ARRAY_SIZE(commands); i++) {
 		u8 command = commands[i], response = 0;
 		u32 status, fifo, intr;
+		u32 before_ctrl, before_data[4];
+		unsigned int j;
 		u64 begin = ktime_get_ns();
 		struct mipi_dsi_msg msg = {
 			.channel = h->channel,
@@ -520,13 +531,34 @@ void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m)
 		status = dsi_read(h, REG_DSI_STATUS0);
 		fifo = dsi_read(h, REG_DSI_FIFO_STATUS);
 		intr = dsi_read(h, REG_DSI_INTR_CTRL);
+		before_ctrl = dsi_read(h, REG_DSI_RDBK_DATA_CTRL);
+		for (j = 0; j < ARRAY_SIZE(before_data); j++)
+			before_data[j] = dsi_read(h, REG_DSI_RDBK_DATA(j));
+		memset(&h->rmx_rx, 0, sizeof(h->rmx_rx));
+		h->rmx_rx.active = true;
 		ret = msm_dsi_manager_cmd_xfer(h->id, &msg);
+		h->rmx_rx.active = false;
+		/* Even a TX timeout must preserve raw diagnostic evidence. */
+		if (!h->rmx_rx.rx_seen) {
+			h->rmx_rx.rx_ctrl = dsi_read(h, REG_DSI_RDBK_DATA_CTRL);
+			for (j = 0; j < ARRAY_SIZE(h->rmx_rx.rx_data); j++)
+				h->rmx_rx.rx_data[j] = dsi_read(h, REG_DSI_RDBK_DATA(j));
+		}
 		seq_printf(m, "RMX1931 PANEL_READ phase=held-end intervention=1 id=%d cmd=%02x begin_ns=%llu end_ns=%llu ret=%d len=%u data=%02x before_status=%08x before_fifo=%08x before_intr=%08x after_status=%08x after_fifo=%08x after_intr=%08x\n",
 			h->id, command, begin, ktime_get_ns(), ret,
 			ret == 1 ? 1U : 0U, response, status, fifo, intr,
 			dsi_read(h, REG_DSI_STATUS0),
 			dsi_read(h, REG_DSI_FIFO_STATUS),
 			dsi_read(h, REG_DSI_INTR_CTRL));
+		seq_printf(m, "RMX1931 PANEL_RX phase=held-end cmd=%02x tx_seen=%u tx_header=%4phN clear_seen=%u before_ctrl=%08x before_data=%08x,%08x,%08x,%08x cleared_ctrl=%08x rx_seen=%u rx_ctrl=%08x count=%u rx_data=%08x,%08x,%08x,%08x parsed_header=%4phN check=%u policy=one-byte-dcs-count4-no-ecc-check\n",
+			command, h->rmx_rx.tx_seen, h->rmx_rx.tx_header,
+			h->rmx_rx.clear_seen, before_ctrl,
+			before_data[0], before_data[1], before_data[2], before_data[3],
+			h->rmx_rx.cleared_ctrl, h->rmx_rx.rx_seen,
+			h->rmx_rx.rx_ctrl, (h->rmx_rx.rx_ctrl >> 16) & 0xff,
+			h->rmx_rx.rx_data[0], h->rmx_rx.rx_data[1],
+			h->rmx_rx.rx_data[2], h->rmx_rx.rx_data[3],
+			h->rmx_rx.header, h->rmx_rx.check);
 		if (ret != 1)
 			break;
 	}
@@ -1759,6 +1791,10 @@ static int dsi_cmd_dma_add(struct msm_dsi_host *msm_host,
 		data[3] |= BIT(6);
 	if (msg->rx_buf && msg->rx_len)
 		data[3] |= BIT(5);
+	if (msm_host->rmx_rx.active && msg->type == MIPI_DSI_DCS_READ) {
+		memcpy(msm_host->rmx_rx.tx_header, data, 4);
+		msm_host->rmx_rx.tx_seen = true;
+	}
 
 	/* Long packet */
 	if (packet.payload && packet.payload_length)
@@ -2735,6 +2771,32 @@ int msm_dsi_host_cmd_tx(struct mipi_dsi_host *host,
 	return dsi_cmds2buf_tx(msm_host, msg);
 }
 
+/* Bypass the ordinary multi-packet parser only for the explicit diagnostic.
+ * All arrays are fully initialized and only the validated payload is copied.
+ */
+static int rmx1931_diagnostic_short_rx(struct msm_dsi_host *h,
+				    const struct mipi_dsi_msg *msg)
+{
+	unsigned int j;
+	u32 raw;
+
+	h->rmx_rx.rx_seen = true;
+	h->rmx_rx.rx_ctrl = dsi_read(h, REG_DSI_RDBK_DATA_CTRL);
+	for (j = 0; j < ARRAY_SIZE(h->rmx_rx.rx_data); j++)
+		h->rmx_rx.rx_data[j] = dsi_read(h, REG_DSI_RDBK_DATA(j));
+	raw = h->rmx_rx.rx_data[0];
+	for (j = 0; j < ARRAY_SIZE(h->rmx_rx.header); j++)
+		h->rmx_rx.header[j] = raw >> (24 - 8 * j);
+	h->rmx_rx.check = rmx1931_check_short_dcs(h->rmx_rx.clear_seen,
+		(h->rmx_rx.cleared_ctrl >> 16) & 0xff,
+		(h->rmx_rx.rx_ctrl >> 16) & 0xff,
+		h->rmx_rx.header[0], msg->channel);
+	if (h->rmx_rx.check != RMX_RX_VALID)
+		return h->rmx_rx.check == RMX_RX_NO_DATA ? -ENODATA : -EPROTO;
+	*(u8 *)msg->rx_buf = h->rmx_rx.header[1];
+	return 1;
+}
+
 int msm_dsi_host_cmd_rx(struct mipi_dsi_host *host,
 				const struct mipi_dsi_msg *msg)
 {
@@ -2789,6 +2851,11 @@ int msm_dsi_host_cmd_rx(struct mipi_dsi_host *host,
 			wmb(); /* make sure the RDBK registers are cleared */
 			dsi_write(msm_host, REG_DSI_RDBK_DATA_CTRL, 0);
 			wmb(); /* release cleared status before transfer */
+			if (msm_host->rmx_rx.active) {
+				msm_host->rmx_rx.cleared_ctrl =
+					dsi_read(msm_host, REG_DSI_RDBK_DATA_CTRL);
+				msm_host->rmx_rx.clear_seen = true;
+			}
 		}
 
 		ret = dsi_cmds2buf_tx(msm_host, msg);
@@ -2799,6 +2866,10 @@ int msm_dsi_host_cmd_rx(struct mipi_dsi_host *host,
 			pr_err("%s: Read cmd Tx failed, too short: %d\n", __func__, ret);
 			return -ECOMM;
 		}
+
+		if (msm_host->rmx_rx.active && msg->rx_len == 1 &&
+		    msg->type == MIPI_DSI_DCS_READ)
+			return rmx1931_diagnostic_short_rx(msm_host, msg);
 
 		/*
 		 * once cmd_dma_done interrupt received,

@@ -589,3 +589,34 @@ header/count recording, permuted command order and a documented contrasting
 panel register. Keep it separate from two-SSPP allocation changes. No kernel
 behavior changes, image builds, device commands or flashes occurred during
 this investigation. Findings are saved locally, not pushed in this step.
+
+## Readback-validation implementation — 2026-12-22
+
+The subsequent user request authorized publishing the findings and continuing
+with the focused diagnostic. Investigation notes were pushed as 58d18d5ff.
+
+Implemented [readback-validation candidate](tools/rmx1931/review/readback-validation.md):
+order 0x0C/0x05/0x0F/0x0E/0x0A, once last, fail-fast. Records CPU-built
+request bytes, raw control/data words before and after, observed clear,
+hardware receive-byte count and response header. Conservative diagnostic-only
+policy requires clear-to-zero then count4, requested VC and DCS one-byte
+response type 0x21. Missing/partial/unsupported framing is rejected, not
+interpreted as panel health. Count8 is deliberately unverified. ECC and
+command association are not proved by the checks.
+
+Ordinary DCS reads retain their existing parser. The diagnostic bypasses the
+uninitialized-tail copy with initialized bounded storage. Debugfs preallocates
+16 KiB before the intervention to avoid losing first-attempt results on
+seq-file growth. Geometry, clock/reset/recovery policy and hold order are
+unchanged; the previously tested same-SSPP split remains the baseline.
+
+[Diff](tools/rmx1931/review/readback-validation.patch),
+[build log](tools/rmx1931/review/build-readback.log), and
+[new pair/hash list](tools/rmx1931/review/readback-validation.md) are provided
+for review. Policy host tests, ARM64 build and existing panel/PPS/pattern/
+replay checks pass. All seven manifest hashes and both unpacked boot payloads
+verified. Candidate boot: a8000dc95984cde79a180c3f54db0a23aba06b0378ab9400e1b047a4a6b84b77.
+
+No device commands or flashing were performed during this implementation.
+Last verified installation remains original Android 14; recovery still uses
+normal display shutdown and userspace timeout cannot guarantee cancellation.
