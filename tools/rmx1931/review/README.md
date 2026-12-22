@@ -1,0 +1,87 @@
+# Diagnostic package review — 2026-12-22
+
+## Current revision: error-worker/reset counters
+
+This revision supersedes the `1f8e27871c67` package below for review; retain
+that older pair as history, not as the current candidate.
+
+- [Current cumulative incremental diff](diagnostic-current.patch), against
+  the same pre-existing staged index.
+- [Current build log](build-counters.log).
+- [Saved-capture audit](error-worker-audit.md).
+
+Current output: `kernel-out/rmx1931-6.18-diagnostic/f3378eb321d5`.
+
+| File | SHA-256 |
+| --- | --- |
+| RMX1931-DIAG-6.18.zip | `b25ee421cd7507071cf66cc34f63c442205d07e1482857a7fd83fdb2277b7029` |
+| RMX1931-RESTORE-4.14.zip | `1c03a5ad629c5e0c90f7c21588edd3ab0661fdf366337b4c0c1400f84bba35f5` |
+| boot-diagnostic.img | `f3378eb321d515664a4ad5450f49767605e3d70f1842f2eec86d94173c09b139` |
+
+All seven manifest hashes passed; unpacked diagnostic and original restore
+payload hashes also matched. Use the restore ZIP from this exact pair: its
+installer expects the new diagnostic hash, unlike the older restore ZIP.
+
+New software-only accounting records worker invocations, last worker status
+and timestamp, underflow-worker count, and all soft-reset entries with their
+last timestamp. These count entry, not reset completion. Normal startup and
+disable resets are included, so correlate with phase baselines, worker count
+and underflow count. Existing reset/control writes are unchanged. The USB
+replay filter now explicitly retains `dsi_err_worker: status=`; the host
+fixture verifies retention. A one-shot replay still cannot deliver later
+events; phase snapshots retain the counter evidence without log dependence.
+
+The three MMIO reads after each retained kick plus software accounting add
+execution overhead; no numerical microsecond bound was measured. Recovery
+still uses normal shutdown and is not lock-independent. No flash, device
+query, key-combination verification or recovery-risk acceptance occurred.
+
+## Previous revision (historical)
+
+Built, hash-verified, not flashed. Source review and recovery-path review
+are still required. No package bytes were changed by this documentation pass.
+
+## Review files
+
+- [Incremental implementation diff](diagnostic-incremental.patch), relative
+  to the prior staged index, not a standalone clean-tree port.
+- [Full build log](build.log).
+- [Feedback, results table and pasted diff](../../../CONTRIBUTING.md).
+
+## Package list
+
+Output directory: `kernel-out/rmx1931-6.18-diagnostic/1f8e27871c67` in the
+parent workspace, not inside this repository.
+
+| File | SHA-256 |
+| --- | --- |
+| RMX1931-DIAG-6.18.zip | `c19c41c59756bfcde68958264fd056ec68c2a6222a0bc7865945b466e42635f3` |
+| RMX1931-RESTORE-4.14.zip | `d5290d212a69f462817a1a16dc6a317b2b8617afacc44c04c00cbf28f00da46e` |
+| boot-diagnostic.img | `1f8e27871c670c8f210743b0fc0ddb75db731d795972e53f2a121ef391c60f13` |
+
+Both ZIP boot payloads are 100663296 bytes. Restore payload hash:
+`b45b14513630aa86f1414a89e5e229f2259df5e60567a630275a667a9f0091de`.
+Pinned DTBO hash:
+`76f06719e642a4f2a3ecb7abe9b038fa358fb8ac10b5c116b4d93ddca256564a`.
+Neither ZIP replaces DTBO. All seven SHA256SUMS entries passed verification.
+
+## Recovery finding
+
+The 90-second timer is a separate process, but the recovery helper uses sync
+and a normal reboot syscall. Normal device shutdown reaches MSM KMS atomic
+shutdown and modeset locking; runtime-PM waits and DSI/panel shutdown can
+also depend on display operations. **Recovery is not proven independent of
+locks held by a stalled panel-read intervention.** Userspace timeout cannot
+cancel every blocked kernel operation. This is a review blocker, not a
+successful recovery test. No emergency reset or shutdown bypass was added.
+
+## Proposed multi-boot procedure after approval
+
+One diagnostic flash, three separate diagnostic boots, one final restore.
+The timed recovery request selects recovery but does not rewrite boot. After
+each successful TWRP return, verify the diagnostic boot and unchanged DTBO
+hashes before rebooting System for the next run without reflashing. Stop on
+any recovery/hash failure. Keep each run's film (including before the read),
+capture and observation together. Restore the original boot once at the end,
+verify boot/DTBO, then verify Android 14 boots. Do not run this procedure until
+the package and the recovery limitation are reviewed and approved.

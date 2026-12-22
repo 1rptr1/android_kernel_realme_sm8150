@@ -151,6 +151,18 @@ struct msm_dsi_host {
 	u32 trace_irq_status;
 	u32 trace_irq_count;
 	u32 trace_pre[6];
+	struct {
+		u64 ns;
+		u32 status, fifo, intr;
+	} rmx_kicks[16];
+	unsigned int rmx_kicks_seen;
+	bool rmx_panel_read_done;
+	struct {
+		u64 worker_count, last_worker_ns;
+		u64 underflow_worker_count;
+		u64 reset_count, last_reset_ns;
+		u32 last_error;
+	} rmx_errors;
 	struct msm_mdss_irq_sample trace_parent;
 
 	u32 err_work_state;
@@ -437,6 +449,94 @@ static void dsi_trace_write_ring(void)
 	mutex_unlock(&dump_lock);
 }
 
+/* First 16 CTL starts, not command-DMA transfers or panel acknowledgements.
+ * Caller owns display power. Serialize publication against the debugfs reader.
+ */
+void msm_dsi_rmx1931_kick_sample(struct msm_dsi *dsi)
+{
+	struct msm_dsi_host *h;
+	unsigned long flags;
+	unsigned int n;
+
+	if (!dsi || !dsi->host)
+		return;
+	h = container_of(dsi->host, struct msm_dsi_host, base);
+	if (!h->sofef03f_m || !READ_ONCE(h->power_on))
+		return;
+	spin_lock_irqsave(&h->intr_lock, flags);
+	n = h->rmx_kicks_seen++;
+	if (n < ARRAY_SIZE(h->rmx_kicks)) {
+		h->rmx_kicks[n].ns = ktime_get_ns();
+		h->rmx_kicks[n].status = dsi_read(h, REG_DSI_STATUS0);
+		h->rmx_kicks[n].fifo = dsi_read(h, REG_DSI_FIFO_STATUS);
+		h->rmx_kicks[n].intr = dsi_read(h, REG_DSI_INTR_CTRL);
+	}
+	spin_unlock_irqrestore(&h->intr_lock, flags);
+}
+
+/* Explicit intervention endpoint, never called by the passive snapshot.
+ * A one-byte RX has two TX operations, each bounded by the existing DMA
+ * completion timeout. User space additionally applies a 5-second timeout;
+ * the independent recovery watchdog remains active throughout.
+ */
+void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m)
+{
+	static const u8 commands[] = { 0x0a, 0x0e, 0x0f, 0x05 };
+	struct msm_dsi_host *h;
+	unsigned int i;
+
+	if (!dsi || !dsi->host)
+		return;
+	h = container_of(dsi->host, struct msm_dsi_host, base);
+	if (!h->sofef03f_m)
+		return;
+	if (!mutex_trylock(&h->dev_mutex)) {
+		seq_puts(m, "RMX1931 PANEL_READ phase=held-end skipped=device-busy\n");
+		return;
+	}
+	if (!mutex_trylock(&h->cmd_mutex)) {
+		seq_puts(m, "RMX1931 PANEL_READ phase=held-end skipped=command-busy\n");
+		goto unlock_dev;
+	}
+	if (h->rmx_panel_read_done || !h->power_on || !h->enabled ||
+	    pm_runtime_get_if_active(&h->pdev->dev) <= 0) {
+		seq_puts(m, "RMX1931 PANEL_READ phase=held-end skipped=already-attempted-or-inactive\n");
+		goto unlock_cmd;
+	}
+	h->rmx_panel_read_done = true;
+	for (i = 0; i < ARRAY_SIZE(commands); i++) {
+		u8 command = commands[i], response = 0;
+		u32 status, fifo, intr;
+		u64 begin = ktime_get_ns();
+		struct mipi_dsi_msg msg = {
+			.channel = h->channel,
+			.type = MIPI_DSI_DCS_READ,
+			.flags = MIPI_DSI_MSG_USE_LPM,
+			.tx_buf = &command, .tx_len = 1,
+			.rx_buf = &response, .rx_len = 1,
+		};
+		int ret;
+
+		status = dsi_read(h, REG_DSI_STATUS0);
+		fifo = dsi_read(h, REG_DSI_FIFO_STATUS);
+		intr = dsi_read(h, REG_DSI_INTR_CTRL);
+		ret = msm_dsi_manager_cmd_xfer(h->id, &msg);
+		seq_printf(m, "RMX1931 PANEL_READ phase=held-end intervention=1 id=%d cmd=%02x begin_ns=%llu end_ns=%llu ret=%d len=%u data=%02x before_status=%08x before_fifo=%08x before_intr=%08x after_status=%08x after_fifo=%08x after_intr=%08x\n",
+			h->id, command, begin, ktime_get_ns(), ret,
+			ret == 1 ? 1U : 0U, response, status, fifo, intr,
+			dsi_read(h, REG_DSI_STATUS0),
+			dsi_read(h, REG_DSI_FIFO_STATUS),
+			dsi_read(h, REG_DSI_INTR_CTRL));
+		if (ret != 1)
+			break;
+	}
+	pm_runtime_put_noidle(&h->pdev->dev);
+unlock_cmd:
+	mutex_unlock(&h->cmd_mutex);
+unlock_dev:
+	mutex_unlock(&h->dev_mutex);
+}
+
 /* Passive held-state read: no runtime resume or link-clock enable. */
 void msm_dsi_rmx1931_frame_show(struct msm_dsi *dsi, struct seq_file *m)
 {
@@ -445,9 +545,22 @@ void msm_dsi_rmx1931_frame_show(struct msm_dsi *dsi, struct seq_file *m)
  struct msm_dsi_host *h;
  struct drm_dsc_picture_parameter_set pps;
  unsigned int i;
+ unsigned int count;
+ unsigned long flags;
+ typeof(h->rmx_kicks) kicks;
+ typeof(h->rmx_errors) errors;
  if (!dsi || !dsi->host) return;
  h = container_of(dsi->host, struct msm_dsi_host, base);
  mutex_lock(&h->dev_mutex);
+ spin_lock_irqsave(&h->intr_lock, flags);
+ count = h->rmx_kicks_seen;
+ memcpy(kicks, h->rmx_kicks, sizeof(kicks));
+ errors = h->rmx_errors;
+ spin_unlock_irqrestore(&h->intr_lock, flags);
+ seq_printf(m, "RMX1931 DSI_ERROR_COUNTS id=%d ns=%llu worker_count=%llu last_worker_ns=%llu last_error=%08x underflow_worker_count=%llu reset_count=%llu last_reset_ns=%llu reset_scope=all-sw-reset-entries-not-completion\n", h->id, ktime_get_ns(), errors.worker_count, errors.last_worker_ns, errors.last_error, errors.underflow_worker_count, errors.reset_count, errors.last_reset_ns);
+ seq_printf(m, "RMX1931 CTL_KICK_COUNTS id=%d seen=%u captured=%u limit=16 scope=ctl-start-not-panel-ack\n", h->id, count, min(count, 16U));
+ for (i = 0; i < min(count, 16U); i++)
+  seq_printf(m, "RMX1931 CTL_KICK id=%d kick=%u ns=%llu status=%08x fifo=%08x intr=%08x phase=after-start\n", h->id, i + 1, kicks[i].ns, kicks[i].status, kicks[i].fifo, kicks[i].intr);
  seq_printf(m, "RMX1931 FRAME_DSI id=%d ns=%llu power_on=%u enabled=%u dsc=%u\n",
   h->id, ktime_get_ns(), h->power_on, h->enabled, !!h->dsc);
  if (h->dsc) {
@@ -1409,6 +1522,15 @@ static void dsi_timing_setup(struct msm_dsi_host *msm_host, bool is_bonded_dsi)
 static void dsi_sw_reset(struct msm_dsi_host *msm_host)
 {
 	u32 ctrl;
+	unsigned long flags;
+
+	/* Software accounting only; preserve the existing reset sequence below. */
+	if (msm_host->sofef03f_m) {
+		spin_lock_irqsave(&msm_host->intr_lock, flags);
+		msm_host->rmx_errors.reset_count++;
+		msm_host->rmx_errors.last_reset_ns = ktime_get_ns();
+		spin_unlock_irqrestore(&msm_host->intr_lock, flags);
+	}
 
 	ctrl = dsi_read(msm_host, REG_DSI_CTRL);
 
@@ -1948,6 +2070,17 @@ static void dsi_err_worker(struct work_struct *work)
 	struct msm_dsi_host *msm_host =
 		container_of(work, struct msm_dsi_host, err_work);
 	u32 status = msm_host->err_work_state;
+	unsigned long flags;
+
+	if (msm_host->sofef03f_m) {
+		spin_lock_irqsave(&msm_host->intr_lock, flags);
+		msm_host->rmx_errors.worker_count++;
+		msm_host->rmx_errors.last_worker_ns = ktime_get_ns();
+		msm_host->rmx_errors.last_error = status;
+		if (status & DSI_ERR_STATE_MDP_FIFO_UNDERFLOW)
+			msm_host->rmx_errors.underflow_worker_count++;
+		spin_unlock_irqrestore(&msm_host->intr_lock, flags);
+	}
 
 	pr_err_ratelimited("%s: status=%x\n", __func__, status);
 	if (status & DSI_ERR_STATE_MDP_FIFO_UNDERFLOW)

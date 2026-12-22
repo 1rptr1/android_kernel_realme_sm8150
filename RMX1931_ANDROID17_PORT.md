@@ -1,5 +1,165 @@
 # RMX1931 Android 17 / Linux 6.18 port
 
+## Reference routing capture completed — 2026-12-21
+
+Installed reference boot `21c360884542739d19bbb852499dbcd85af740d90a32f8fde742bafcd5142e5f`
+once on device a946c58b. Independent boot readback passed; DTBO stayed
+original. Run began at2026-12-21T12:36:20Z; per-file save times, sizes,
+and SHA256 values are in the [manifest](../kernel-out/capture-21c360884542-routing-20261221T123620Z/file-manifest.json).
+Reference Android reached boot-complete1 and boot animation stopped.
+
+- [Early raw capture](../kernel-out/capture-21c360884542-routing-20261221T123620Z/4.14-capture.txt):65888 bytes,
+  SHA256 `391b8c0052ec7578ec932de1cdb90ca40978918d27ff7e19319b6761f399c35d`.
+- [Post-startup raw capture](../kernel-out/capture-21c360884542-routing-20261221T123620Z/4.14-capture-after-startup.txt):488768 bytes,
+  SHA256 `a3352bf824264f8e3d49f0a31faa114d88c1e1047d5f63331e19e9d5f438b6ef`.
+- [SSPP/mixer/routing extract](../kernel-out/capture-21c360884542-routing-20261221T123620Z/sspp-mixer-routing.txt),
+  [sample completeness](../kernel-out/capture-21c360884542-routing-20261221T123620Z/sample-completeness.json).
+  Seven samples each contain exactly914 FRAME_REG records matching their
+  advertised word count; all report overflow=0,limit1536. Six kick samples
+  cover before/after the first three captured kicks; one is a live read.
+  Raw output also contains DSI_COLD, packet, write-ring, and dump records.
+  This validates register-sample completeness, not every possible DSI event.
+
+### Initial observations, not a root-cause conclusion
+
+First kick sample: SSPP IDs1/2 have source/output sizes0x0960021c
+(540×2400), source/output X offsets0 and540, stride0x10e0(4320),
+format0x237ff, unpack0x03020001, and source address0x9d000000.
+Mixer IDs1/2 opmodes are0x00000002 and0x80000002 respectively.
+CTL_ROUTE ID1 has off000/off004=0x01000000 and
+ off070/off074=0x00000022. These are captured IDs, not yet normalized
+cross-kernel logical pipe names; decode routing before declaring activity.
+The working reference's split geometry differs from the previously recorded
+6.18 full-width setup. Different workloads and alpha/stride settings must
+be accounted for; this alone does not establish the display failure cause.
+No screen observation or recording has been supplied, so strip details
+remain unknown. No6.18 boot was performed in this run.
+
+### Rollback verified
+
+Returned to TWRP and installed the paired restore. The installer verified
+boot readback. The first independent ADB read returned `error: closed`;
+this failure was retained, and a retry confirmed the original boot/DTBO
+hashes. No repeat installation was needed. Pstore listing was empty.
+[Successful partition readback](../kernel-out/capture-21c360884542-routing-20261221T123620Z/restored-partition-hashes-retry.txt).
+[Restored startup](../kernel-out/capture-21c360884542-routing-20261221T123620Z/restored-startup.txt) reports Android14,
+boot-complete1,kernel4.14.348-openela-perf+,boot animation stopped,
+and touchpanel enumeration. This is enumeration, not a manual touch test.
+[Rollback raw kernel capture](../kernel-out/capture-21c360884542-routing-20261221T123620Z/restored-4.14-capture.txt),
+SHA256 `d067536a664fdfe08bbbb08ce8dbe133cbd686d0d9579be336ed7918201860d7`.
+Final handset state: original Android14 booted, not TWRP.
+
+Questions, answers, and proposed contributions belong in
+[CONTRIBUTING.md](CONTRIBUTING.md). Keep this document for dated port
+progress, evidence, test results, and remaining limitations.
+
+## Contribution review (2026-12-21)
+
+### Latest contribution plan review
+
+The requested outcome-table additions and compact kick/read routing excerpts
+are now in [CONTRIBUTING.md](CONTRIBUTING.md#plan-review--2026-12-21), including
+pre-kick baselines, unexpected values, read side effects, separate MDP/DMA
+underflow rows, left/right rows, multi-boot visual grouping, and the
+read-versus-in-flight-frame distinction.
+
+The saved4.14 reference samples are complete and preserved externally:
+six kick samples plus one read sample,each914 words and914 register records,
+all `overflow=0`. The left/right normalization is partial; catalog IDs and
+register origins still block a complete DSC/PP/flush equivalence table.
+
+The proposed6.18 panel/FIFO/clock instrumentation has **not** been written,
+built,or flashed. Existing images and captures cannot answer those new
+questions retroactively. A read-only implementation must use existing panel
+locking and record command,phase,response bytes,and errors without adding
+reset,stream-stop,FIFO-clear,interrupt-mask,timing,or routing writes.
+
+The outcome table and authorization boundary are recorded in
+[CONTRIBUTING.md](CONTRIBUTING.md#plan-review--2026-12-21). No plane-split
+change is justified by the current comparison. The last handset test remains
+rolled back to verified Android14.
+
+### Left/right comparison follow-up
+
+The completed 4.14 reference capture shows two active540×2400 SSPPs with
+X offsets0 and540,stride4320,LM opmodes0x00000002 and0x80000002,
+format0x237ff,and unpack0x03020001. The recorded6.18 held state shows a
+1080×2400 source,stride4352,format0x236ff,unpack0x03020001,and opmode
+0x80000000. This concrete geometry/format/stride difference supports a
+split-chain comparison, but workloads and catalog IDs differ; it is not a
+root-cause finding. No new plane split was applied.
+
+The requested panel DCS readbacks and aligned per-kick FIFO/clock series
+are absent from the saved reference run. Flush-mask, DSC, and pingpong
+comparisons still require normalized IDs/origins before interpretation.
+See the [offline comparison notes](CONTRIBUTING.md#left-right-comparison--offline-result).
+
+### Live read-only preflight
+
+ADB serial a946c58b reports recovery,RMX1931L1,TWRP3.7.0_12-0.
+Boot partition size is100663296 bytes. Live `sha256sum` results:
+
+```text
+b45b14513630aa86f1414a89e5e229f2259df5e60567a630275a667a9f0091de  /dev/block/bootdevice/by-name/boot
+76f06719e642a4f2a3ecb7abe9b038fa358fb8ac10b5c116b4d93ddca256564a  /dev/block/bootdevice/by-name/dtbo
+```
+
+Both match the recorded originals. Fresh reference/restore ZIP CRC checks
+pass; embedded boot payloads match21c360884542739d19bbb852499dbcd85af740d90a32f8fde742bafcd5142e5f
+and the original boot hash respectively. Inspected installers enforce the
+paired before/after hashes,original DTBO,device identity,TWRP,and boot size,
+then verify boot readback after a write. Neither installer was executed.
+
+No flash,reboot,or diagnostic boot occurred. This preflight does not supply
+new routing evidence or demonstrate runtime rollback. Hardware recovery
+readiness and screen recording remain to be confirmed before the no-timer
+reference test. Earlier statements below describe earlier checks only.
+
+### Follow-up offline verification
+
+Independently decoded the source PPS: DSC1.1,8bpc,8bpp(128/16),
+1080×2400,540×30 slices,540-byte chunk. Checked SSPP packing expressions
+for0x236ff:4 components,tight packing,LSB alignment,4 bytes per pixel,
+alpha disabled;0x03020001 unpacks to elements[1,0,2,3]. These are
+source/recorded-value checks,not new hardware evidence.
+
+The four entries in the local21c360884542 SHA256SUMS manifest all passed:
+reference ZIP,paired restore ZIP,boot-reference.img,and config. No current
+handset boot/DTBO readback or fresh ZIP-content inspection was performed.
+Strip observations and working4.14 routing capture remain pending.
+See the [contribution follow-up](CONTRIBUTING.md#q-001-follow-up-review--2026-12-21).
+No flash,reboot,or device access occurred during these checks.
+
+### Initial review
+
+Reviewed the submitted discussion in [CONTRIBUTING.md, Q-001](CONTRIBUTING.md#q-001--display-strip-and-remaining-diagnostic-gaps)
+against the current display writer, mixer source, and historical entries
+in this document. Original contributor notes are preserved there.
+
+- The writer uses runtime pitch and four 600-row grey bands. Pitch4352 is
+  a recorded observation, not a hard-coded assumption.
+- The d4bdae827581 table records13 successful damage calls and frame-DONE
+  increasing from2 to15:13 additional completions,15 total.
+- Counted faults remain1302 in the sampled windows; full-buffer mapping
+  and device-side content delivery remain unproven.
+- Mixer source explicitly uses LM_OP_MODE bit31 for the right mixer.
+  Actual routing still needs comparison with the working reference.
+- Per-frame DSI comparison and the new4.14 SSPP/mixer capture remain open.
+- Strip vertical position and horizontal extent are unknown. Historical
+  appearance reports vary by run (gibberish versus grey); user clarification
+  was requested. Do not infer location from brightness alone.
+
+This was a documentation/source review, not a fresh validation of raw
+captures or PPS decoding. No device access, flash, reboot, new build, or
+runtime test was performed. Proposed diagnostic order is recorded in Q-001,
+not reported as completed work.
+
+## User-reported device state (2026-12-21)
+
+The user reports that the phone is in TWRP. This has not been independently
+verified in this update. No device access, flashing, reboot, or test was
+performed; earlier test results below remain historical evidence.
+
 ## Standing capture requirement (user instruction, 2026-12-19)
 
 From now on, save a separate raw capture file for EVERY 4.14 and EVERY
@@ -5167,3 +5327,87 @@ The OnePlus example is being used only as evidence that S3706-family hardware ca
 ### GENI I2C probe retry
 
 The community Realme X2 Pro Linux port reports that the S3706 controller did not probe until Qualcomm GENI I2C GPI DMA initialization could retry when the DMA provider was not ready. I carried that narrow behavior into `drivers/i2c/busses/i2c-qcom-geni.c`: when a device has a `dmas` property but requesting its TX or RX channel returns `-ENODEV`, return `-EPROBE_DEFER` so the driver can retry after provider registration. This source change compiled in the full kernel build; runtime behavior has not been checked on the phone.
+What the 4.14 excerpts show
+
+Every sampled state uses 540-wide pipes. In the kick samples there are two groups, both 540 wide by 2400 high: IDs 1 and 2 (stride 4320, source X offsets 0 and 540), and IDs 11 and 12 (stride 4352). In the live read, which is Android's UI, the sources are again 540 wide (0x021c), and the right mixer carries bit 31 (0x8000003e). So even once the kernel owns the buffer, 4.14 gives each mixer its own half-width pipe. The 6.18 setup, one 1080-wide pipe feeding both mixers, is the difference.
+Stride isn't a lead. 4.14's own pipes use stride 0x1100 (4352), the same padded stride as 6.18. The format word differs only in the alpha-fetch bit (0x237ff against 0x236ff), which is expected from different frame buffers and not relevant to a grey pattern.
+
+Caveats
+
+I'm assuming IDs 1 and 2 are VIG0 and VIG1 and IDs 11 and 12 are DMA2 and DMA3, going by the enum order in this tree. The 4.14 numbering isn't normalized, so treat that as likely, not verified.
+I haven't decoded which pipes are active. The kick-sample route word 0x01000000 and the live word 0x09b80080 need decoding with the downstream layer map. Have Codex do that before declaring any pipe active.
+Android's UI layout is not the kernel's grey pattern, and downstream SDE splits at the mixer boundary by design. None of this shows that a single pipe across two mixers is invalid on this hardware.
+
+Next
+The source-only read-only patch is still next. One idea to ask Codex to assess, given your complaint about so many flashes: add the mixer-boundary split as a runtime switch (default off) that the initramfs can turn on before the pattern write. That would let the same image run the read-only measurements and the split test in separate boots, with no reflash between them. Whether the split can be switched on safely at runtime, without a full modeset, is not something I've checked. Codex would need to evaluate it.
+
+## Review of the latest routing note — 2026-12-21
+
+The historical port record is intact above; the latest note is appended,
+not a replacement. Its main observation is supported: kick samples contain
+540-pixel-wide source records for IDs1/2 and11/12, and the live read has
+540-pixel-wide nonzero source records for IDs11/12. The live read is a
+different UI state, however: ID12 reports `0x0054021c` (84 high × 540 wide),
+not a full-screen 2400-high source.
+
+Two qualifications are required:
+
+- 4.14 does **not** use one stride everywhere. IDs1/2 in the kick samples
+  use `0x10e0` (4320), while IDs11/12 use `0x1100` (4352), which matches
+  the recorded 6.18 padded stride. Therefore stride is not ruled out by
+  the comparison; it is simply not a single uniform difference.
+- `0x237ff` versus `0x236ff` differs by the alpha-fetch bit for the selected
+  comparable fields, but IDs11/12 also carry frame-format/fetch bits in
+  `0x800237ff` and use a different unpack value. Compare the same logical
+  pipe and workload before calling the format difference irrelevant.
+
+The route words `0x01000000` and `0x09b80080` remain undecoded against the
+downstream layer map. They support further investigation but do not by
+themselves prove which physical SSPP is active or prove that a single
+full-width 6.18 source is invalid.
+
+## Source-only diagnostic implementation — 2026-12-21
+
+Frame samples report the core performance vote, maximum core clock, and MDP
+`core` clock rate. Existing DSI FIFO/interrupt sampling remains a first-kick
+0/10/50/100 ms series; per-kick coverage is not complete.
+
+Correction after source review: the DCS helper was removed. It bypassed the
+command mutex, and normal DCS transfer preparation changes link clocks,
+DSI_CTRL, and CMD_DMA_DONE interrupt masking. It cannot be described as a
+passive no-write diagnostic. First-frame/end-of-hold panel reads remain
+outstanding. See [CONTRIBUTING.md](./CONTRIBUTING.md) for current limitations.
+
+The local Clang 17 toolchain exists under `../toolchain/rootfs`; the earlier
+missing-toolchain conclusion was incorrect. The project display compile and
+functional checks now pass via `bash tools/rmx1931/check-display.sh`. No new
+boot image or restore ZIP was generated and no flash was performed.
+
+User-reported observations (not correlated to an identified run): the strip
+changes position between boots, stays fixed during a hold, appears on the
+right half, and contains TV-static-like dots. No cause is inferred from this
+uncorrelated report.
+
+## End-of-hold intervention and bounded kick capture — 2026-12-22
+
+Supersedes the earlier deferred-DCS status. The implementation retains the
+first 16 per-host CTL-start status/FIFO/interrupt samples and exposes them in
+passive frame snapshots. Full chain snapshots still cover the first three
+starts and process-context phase reads; no routing or plane-split change is
+included. Sampling overhead exists and a CTL start is not proof of payload
+delivery or panel acknowledgement.
+
+The separate `rmx1931_panel_read` endpoint performs one fail-fast sequence of
+`0x0A`, `0x0E`, `0x0F`, `0x05` per active host per boot. It uses host device
+and command mutex trylocks and records each attempted command's result and
+before/after DSI words. Initramfs invokes it only after saving the held
+snapshot, with a five-second userspace timeout. Normal transfer control,
+interrupt, readback and clock writes are explicitly an intervention. The
+independent 90-second recovery process is unchanged. A userspace timeout
+cannot guarantee cancellation of a blocked kernel operation.
+
+Exact first-kick hardware clock rate is not collected in the CTL hook:
+clock-framework queries may sleep. Kick software votes are recorded; live
+phase snapshots collect the hardware rate and label validity explicitly.
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for the pre-test interpretation table.
+No hardware test or flash is implied by this implementation.

@@ -1,0 +1,440 @@
+The contract and the table are in good shape, and the separation of passive samples from the one end-of-hold intervention is what I asked for. I can't approve the image yet, because I haven't seen the diff. The patch files are outside the repo, and my check is specifically whether the passive paths contain any writes. Please paste the incremental diff, rmx1931-diagnostic-review.patch, or commit it to the branch. The package notes and the build log would help as well.
+
+What I like
+
+The first 16 CTL starts are recorded with timestamps and are never overwritten, with total and captured counts.
+Kick records mark the clock field invalid instead of showing a misleading zero.
+The panel reads run once, last, with trylock, no retry and one abort on the first failure.
+The independent 90-second recovery process is unchanged.
+
+Limits to keep in mind
+
+No hardware clock rate at the exact first kick. The live samples at postwrite, sent and held are the nearest. The strip appears at the first transfer, so a transient low clock is something this image can't rule out.
+The timeout 5 can't cancel a blocked kernel call. Please have Codex confirm that the recovery trigger doesn't depend on the DSI or panel locks or on the display debugfs. I can't verify that from here.
+The 16-start window is about one frame short of the 17 seen in the T3 run. Fine, as long as the total count is recorded.
+
+One thing the table lacks: what each outcome means for the next change
+Add a column that fixes the next step in advance:
+
+Underflow right after the first kick: look at the DPU clock and bandwidth votes.
+The panel reports a link or decode error: compare the DSI packet and DSC stream with 4.14.
+Everything clean and the strip persists: decode the route words, then test the mixer-boundary split.
+The read fails: no conclusion, and no change.
+
+Writing this down before the test keeps the interpretation from drifting afterward.
+
+Running it with fewer flashes
+A flash and a restore for each of the three boots isn't needed. The diagnostic returns to TWRP by itself after 90 s, so the boot partition should still hold it. Reboot to system from TWRP for runs 2 and 3, and restore and verify Android 14 once at the end. Confirm that in the package notes. Film every run, including the screen before the read. Keep each boot's capture, film and observation together.
+
+Send the diff and I'll review it.
+
+## Codex response — 2026-12-22
+
+The incremental diff is pasted below and saved in
+[diagnostic-incremental.patch](tools/rmx1931/review/diagnostic-incremental.patch).
+It is relative to the pre-existing staged index, not a standalone port patch.
+The [build log](tools/rmx1931/review/build.log) and
+[package/recovery review](tools/rmx1931/review/README.md) are now also inside
+the repository working tree. These files are not committed or pushed yet.
+
+### Recovery trace: independence is not established
+
+The timer starts in a background process before display testing and does not
+read display debugfs. However, the helper calls sync and normal RESTART2
+with `recovery`. The source path is:
+
+`recovery.c → reboot(RESTART2) → kernel_restart → kernel_restart_prepare →
+device_shutdown → msm_kms_shutdown → drm_atomic_helper_shutdown`.
+
+Relevant source: [helper](tools/rmx1931/recovery.c),
+[reboot](kernel/reboot.c), [device shutdown](drivers/base/core.c),
+[KMS shutdown](drivers/gpu/drm/msm/msm_kms.c), and
+[DRM atomic shutdown](drivers/gpu/drm/drm_atomic_helper.c).
+Device shutdown takes device locks and waits for runtime-PM work. DRM atomic
+shutdown takes modeset locks and disables the display, which can reach DSI
+and panel operations. Thus the separate timer does **not** guarantee recovery
+if the intervention stalls while holding display locks. No shutdown-bypass
+or emergency-reset change has been added. The existing package remains
+unapproved for flashing pending review of this finding.
+
+### Predetermined next-step table
+
+| Outcome | Interpretation | Fixed next step |
+| --- | --- | --- |
+| Underflow immediately after first kick | Keep MDP and DMA FIFO underflows separate; retain raw words, timestamps and baseline. | Inspect DPU core clock and bandwidth votes before choosing a change. |
+| Valid panel response reports link/decode error | End-of-hold panel evidence; decode supported bits and do not infer when it began. | Compare DSI packets and DSC stream/PPS with the matching 4.14 workload. |
+| All samples clean but strip persists | Sampling does not prove payload delivery or exclude transient faults. | Decode route words first, then propose a separate mixer-boundary split test. Do not bundle the split into this image. |
+| Panel read fails, times out, is skipped, or returns a short response | Inconclusive; later commands may be unattempted. | No conclusion and no behavior change. Preserve the failure and stop interpreting panel bytes. |
+| Unexpected register value | Unknown is not automatically an error flag. | Decode the exact register and bit using the matching hardware/source definitions. |
+| IRQ handler/read may clear state | Later zero cannot exclude an earlier error. | Compare pre-kick, immediate kick, timed series and IRQ evidence before deciding. |
+| Left/right chains differ | Raw catalog IDs and routing origins must be normalized. | Decode each chain independently; do not call a source active from dimensions alone. |
+| Read overlaps an in-flight frame | Live reads are not atomic frame-state snapshots. | Compare kick/done counts and timestamps; keep post-intervention visual changes separate. |
+| More than 16 starts, including a 17-start run | First 16 retained entries plus total count; the seventeenth FIFO sample is unavailable. | State the coverage gap explicitly; do not substitute the timed series for the missing kick. |
+| Three or more boots have different visual outcomes | Keep clean/strip/blank/other runs separate. | Group by filmed visual outcome while retaining each boot's hashes and complete capture. |
+
+### Reduced-flash procedure, conditional on review approval
+
+Flash the diagnostic once. After a successful timed return to TWRP, its boot
+image remains installed: the recovery helper does not restore or rewrite the
+boot partition. Verify that boot still has the diagnostic hash and DTBO still
+has its pinned hash before each subsequent run; reboot System for runs 2 and
+3 without reflashing. Stop if recovery fails or hashes differ. Film each run,
+including the pre-read hold, and keep its film, capture and observations
+together. After all runs, restore the paired original boot once, verify boot
+and DTBO hashes, then verify Android 14 boots. This is a proposed procedure,
+not authorization to flash and not a guarantee that timed recovery succeeds.
+
+### Incremental implementation diff
+
+```diff
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+index 197749e1b..2fe45e82a 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+@@ -296,6 +296,7 @@ static void dpu_debugfs_sspp_init(struct dpu_kms *dpu_kms, struct dentry *debugf
+ struct rmx_frame_word { u32 kind, id, off, val; };
+ struct rmx_frame_sample {
+ 	u64 ns, end_ns;
++	u64 core_clk_rate, max_core_clk_rate, mdp_clk_rate;
+ 	unsigned int n, phase;
+ 	bool valid, powered, overflow;
+ 	struct rmx_frame_word words[RMX_FRAME_WORDS];
+@@ -327,6 +328,9 @@ static void rmx_frame_read(struct dpu_kms *dpu, struct rmx_frame_sample *s)
+ 	struct resource *res = platform_get_resource_byname(dpu->pdev, IORESOURCE_MEM, "mdp");
+ 	unsigned int i;
+ 	s->ns = ktime_get_ns();
++	s->core_clk_rate = READ_ONCE(dpu->perf.core_clk_rate);
++	s->max_core_clk_rate = READ_ONCE(dpu->perf.max_core_clk_rate);
++	/* Clock framework queries may sleep; never query inside a CTL hook. */
+ 	s->powered = dpu->mmio && c && pm_runtime_active(&dpu->pdev->dev);
+ 	if (!s->powered)
+ 		goto done;
+@@ -391,6 +395,13 @@ void rmx1931_frame_start(struct drm_device *dev, unsigned int after)
+ 	struct rmx_frame_sample *s;
+ 	int slot;
+ 	if (!of_machine_is_compatible("realme,rmx1931") || !priv->kms) return;
++	if (after) {
++		struct dpu_kms *dpu = to_dpu_kms(priv->kms);
++		unsigned int i;
++
++		for (i = 0; i < DSI_MAX; i++)
++			msm_dsi_rmx1931_kick_sample(dpu->base.dsi[i]);
++	}
+ 	slot = atomic_inc_return(&rmx_frame_next) - 1;
+ 	if (slot >= RMX_FRAME_SLOTS) return;
+ 	s = &rmx_frame_history[slot];
+@@ -403,7 +414,9 @@ static void rmx_frame_print(struct seq_file *m, struct rmx_frame_sample *s,
+ {
+ 	unsigned int i;
+ 	seq_printf(m, "RMX1931 FRAME_SAMPLE phase=%s slot=%u after=%u ns=%llu end_ns=%llu powered=%u words=%u limit=%u overflow=%u kinds=0:PP,1:CTL,2:DSC,3:INTF,4:DSC_MUX,5:SSPP,6:LM,7:CTL_ROUTE\n",
+-	phase, slot, s->phase, s->ns, s->end_ns, s->powered, s->n, RMX_FRAME_WORDS, s->overflow);
++		phase, slot, s->phase, s->ns, s->end_ns, s->powered, s->n, RMX_FRAME_WORDS, s->overflow);
++	seq_printf(m, "RMX1931 MDP_PERF phase=%s slot=%u core_clk_rate=%llu max_core_clk_rate=%llu mdp_clk_rate=%llu mdp_clk_valid=%u units=Hz\n",
++		phase, slot, s->core_clk_rate, s->max_core_clk_rate, s->mdp_clk_rate, !strcmp(phase, "read"));
+ 	for (i = 0; i < s->n; i++)
+ 		seq_printf(m, "RMX1931 FRAME_REG phase=%s slot=%u kind=%u id=%u off=%03x val=%08x\n",
+ 			phase, slot, s->words[i].kind, s->words[i].id, s->words[i].off, s->words[i].val);
+@@ -423,6 +436,7 @@ static int rmx_frame_show(struct seq_file *m, void *unused)
+ 	if (!live) return -ENOMEM;
+ 	if (pm_runtime_get_if_active(&dpu->pdev->dev) > 0) {
+ 		rmx_frame_read(dpu, live);
++		live->mdp_clk_rate = dpu_kms_get_clk_rate(dpu, "core");
+ 		pm_runtime_put_noidle(&dpu->pdev->dev);
+ 		rmx_frame_print(m, live, "read", 0);
+ 		/* Query captured SRC0, not a newly allocated command buffer. */
+@@ -442,6 +456,17 @@ static int rmx_frame_show(struct seq_file *m, void *unused)
+ }
+ DEFINE_SHOW_ATTRIBUTE(rmx_frame);
+ 
++static int rmx_panel_read_show(struct seq_file *m, void *unused)
++{
++	struct dpu_kms *dpu = m->private;
++	unsigned int i;
++
++	for (i = 0; i < DSI_MAX; i++)
++		msm_dsi_rmx1931_panel_read(dpu->base.dsi[i], m);
++	return 0;
++}
++DEFINE_SHOW_ATTRIBUTE(rmx_panel_read);
++
+ static int dpu_kms_debugfs_init(struct msm_kms *kms, struct drm_minor *minor)
+ {
+ 	struct dpu_kms *dpu_kms = to_dpu_kms(kms);
+@@ -458,6 +483,8 @@ static int dpu_kms_debugfs_init(struct msm_kms *kms, struct drm_minor *minor)
+ 	entry = debugfs_create_dir("debug", minor->debugfs_root);
+ 	if (of_machine_is_compatible("realme,rmx1931"))
+ 		debugfs_create_file("rmx1931_frame", 0400, entry, dpu_kms, &rmx_frame_fops);
++	if (of_machine_is_compatible("realme,rmx1931"))
++		debugfs_create_file("rmx1931_panel_read", 0400, entry, dpu_kms, &rmx_panel_read_fops);
+ 
+ 	debugfs_create_x32(DPU_DEBUGFS_HWMASKNAME, 0600, entry, p);
+ 
+diff --git a/drivers/gpu/drm/msm/dsi/dsi.h b/drivers/gpu/drm/msm/dsi/dsi.h
+index 24220322b..2bbbb5d3d 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi.h
++++ b/drivers/gpu/drm/msm/dsi/dsi.h
+@@ -59,6 +59,8 @@ void msm_dsi_manager_tpg_enable(void);
+ /* dsi host */
+ struct seq_file;
+ void msm_dsi_rmx1931_frame_show(struct msm_dsi *dsi, struct seq_file *m);
++void msm_dsi_rmx1931_kick_sample(struct msm_dsi *dsi);
++void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m);
+ struct msm_dsi_host;
+ int msm_dsi_host_xfer_prepare(struct mipi_dsi_host *host,
+ 					const struct mipi_dsi_msg *msg);
+diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
+index bef3e9cd1..1fbf503a2 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -151,6 +151,12 @@ struct msm_dsi_host {
+ 	u32 trace_irq_status;
+ 	u32 trace_irq_count;
+ 	u32 trace_pre[6];
++	struct {
++		u64 ns;
++		u32 status, fifo, intr;
++	} rmx_kicks[16];
++	unsigned int rmx_kicks_seen;
++	bool rmx_panel_read_done;
+ 	struct msm_mdss_irq_sample trace_parent;
+ 
+ 	u32 err_work_state;
+@@ -437,6 +443,94 @@ static void dsi_trace_write_ring(void)
+ 	mutex_unlock(&dump_lock);
+ }
+ 
++/* First 16 CTL starts, not command-DMA transfers or panel acknowledgements.
++ * Caller owns display power. Serialize publication against the debugfs reader.
++ */
++void msm_dsi_rmx1931_kick_sample(struct msm_dsi *dsi)
++{
++	struct msm_dsi_host *h;
++	unsigned long flags;
++	unsigned int n;
++
++	if (!dsi || !dsi->host)
++		return;
++	h = container_of(dsi->host, struct msm_dsi_host, base);
++	if (!h->sofef03f_m || !READ_ONCE(h->power_on))
++		return;
++	spin_lock_irqsave(&h->intr_lock, flags);
++	n = h->rmx_kicks_seen++;
++	if (n < ARRAY_SIZE(h->rmx_kicks)) {
++		h->rmx_kicks[n].ns = ktime_get_ns();
++		h->rmx_kicks[n].status = dsi_read(h, REG_DSI_STATUS0);
++		h->rmx_kicks[n].fifo = dsi_read(h, REG_DSI_FIFO_STATUS);
++		h->rmx_kicks[n].intr = dsi_read(h, REG_DSI_INTR_CTRL);
++	}
++	spin_unlock_irqrestore(&h->intr_lock, flags);
++}
++
++/* Explicit intervention endpoint, never called by the passive snapshot.
++ * A one-byte RX has two TX operations, each bounded by the existing DMA
++ * completion timeout. User space additionally applies a 5-second timeout;
++ * the independent recovery watchdog remains active throughout.
++ */
++void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m)
++{
++	static const u8 commands[] = { 0x0a, 0x0e, 0x0f, 0x05 };
++	struct msm_dsi_host *h;
++	unsigned int i;
++
++	if (!dsi || !dsi->host)
++		return;
++	h = container_of(dsi->host, struct msm_dsi_host, base);
++	if (!h->sofef03f_m)
++		return;
++	if (!mutex_trylock(&h->dev_mutex)) {
++		seq_puts(m, "RMX1931 PANEL_READ phase=held-end skipped=device-busy\n");
++		return;
++	}
++	if (!mutex_trylock(&h->cmd_mutex)) {
++		seq_puts(m, "RMX1931 PANEL_READ phase=held-end skipped=command-busy\n");
++		goto unlock_dev;
++	}
++	if (h->rmx_panel_read_done || !h->power_on || !h->enabled ||
++	    pm_runtime_get_if_active(&h->pdev->dev) <= 0) {
++		seq_puts(m, "RMX1931 PANEL_READ phase=held-end skipped=already-attempted-or-inactive\n");
++		goto unlock_cmd;
++	}
++	h->rmx_panel_read_done = true;
++	for (i = 0; i < ARRAY_SIZE(commands); i++) {
++		u8 command = commands[i], response = 0;
++		u32 status, fifo, intr;
++		u64 begin = ktime_get_ns();
++		struct mipi_dsi_msg msg = {
++			.channel = h->channel,
++			.type = MIPI_DSI_DCS_READ,
++			.flags = MIPI_DSI_MSG_USE_LPM,
++			.tx_buf = &command, .tx_len = 1,
++			.rx_buf = &response, .rx_len = 1,
++		};
++		int ret;
++
++		status = dsi_read(h, REG_DSI_STATUS0);
++		fifo = dsi_read(h, REG_DSI_FIFO_STATUS);
++		intr = dsi_read(h, REG_DSI_INTR_CTRL);
++		ret = msm_dsi_manager_cmd_xfer(h->id, &msg);
++		seq_printf(m, "RMX1931 PANEL_READ phase=held-end intervention=1 id=%d cmd=%02x begin_ns=%llu end_ns=%llu ret=%d len=%u data=%02x before_status=%08x before_fifo=%08x before_intr=%08x after_status=%08x after_fifo=%08x after_intr=%08x\n",
++			h->id, command, begin, ktime_get_ns(), ret,
++			ret == 1 ? 1U : 0U, response, status, fifo, intr,
++			dsi_read(h, REG_DSI_STATUS0),
++			dsi_read(h, REG_DSI_FIFO_STATUS),
++			dsi_read(h, REG_DSI_INTR_CTRL));
++		if (ret != 1)
++			break;
++	}
++	pm_runtime_put_noidle(&h->pdev->dev);
++unlock_cmd:
++	mutex_unlock(&h->cmd_mutex);
++unlock_dev:
++	mutex_unlock(&h->dev_mutex);
++}
++
+ /* Passive held-state read: no runtime resume or link-clock enable. */
+ void msm_dsi_rmx1931_frame_show(struct msm_dsi *dsi, struct seq_file *m)
+ {
+@@ -445,9 +539,19 @@ void msm_dsi_rmx1931_frame_show(struct msm_dsi *dsi, struct seq_file *m)
+  struct msm_dsi_host *h;
+  struct drm_dsc_picture_parameter_set pps;
+  unsigned int i;
++ unsigned int count;
++ unsigned long flags;
++ typeof(h->rmx_kicks) kicks;
+  if (!dsi || !dsi->host) return;
+  h = container_of(dsi->host, struct msm_dsi_host, base);
+  mutex_lock(&h->dev_mutex);
++ spin_lock_irqsave(&h->intr_lock, flags);
++ count = h->rmx_kicks_seen;
++ memcpy(kicks, h->rmx_kicks, sizeof(kicks));
++ spin_unlock_irqrestore(&h->intr_lock, flags);
++ seq_printf(m, "RMX1931 CTL_KICK_COUNTS id=%d seen=%u captured=%u limit=16 scope=ctl-start-not-panel-ack\n", h->id, count, min(count, 16U));
++ for (i = 0; i < min(count, 16U); i++)
++  seq_printf(m, "RMX1931 CTL_KICK id=%d kick=%u ns=%llu status=%08x fifo=%08x intr=%08x phase=after-start\n", h->id, i + 1, kicks[i].ns, kicks[i].status, kicks[i].fifo, kicks[i].intr);
+  seq_printf(m, "RMX1931 FRAME_DSI id=%d ns=%llu power_on=%u enabled=%u dsc=%u\n",
+   h->id, ktime_get_ns(), h->power_on, h->enabled, !!h->dsc);
+  if (h->dsc) {
+diff --git a/tools/rmx1931/check-pattern.py b/tools/rmx1931/check-pattern.py
+index 2b7d32591..424dc2178 100644
+--- a/tools/rmx1931/check-pattern.py
++++ b/tools/rmx1931/check-pattern.py
+@@ -18,7 +18,8 @@ with tempfile.TemporaryDirectory() as temp:
+               .replace("/dev/fb0", str(fb)).replace("/dev/panel-status", str(status))
+               .replace("! -c ", "! -f ").replace("$bb sleep", ":")
+               .replace("/sys/kernel/debug/dri", str(root / "debug"))
+-              .replace("/dev/frame-", str(root / "frame-")))
++              .replace("/dev/frame-", str(root / "frame-"))
++              .replace("/dev/panel-read", str(root / "panel-read")))
+     assert "/sys/" not in script and "/dev/fb" not in script
+     for name, value in dict(name="msm-kmsdrmfb", virtual_size="1080,2400",
+                             bits_per_pixel="32", stride="4352").items():
+@@ -33,6 +34,10 @@ with tempfile.TemporaryDirectory() as temp:
+         assert "missing-debugfs=1" in snapshot
+     assert fb.read_bytes() == b"".join(bytes([v]) * (4352 * 600) for v in (16, 64, 128, 192))
+     assert light.read_text().strip() == "128"
++    intervention = (root / "panel-read").read_text()
++    assert "phase=held-end timeout_s=5" in intervention
++    assert "missing-debugfs=1 inconclusive=1" in intervention
++    assert "PANEL_INTERVENTION_END" in intervention
+     assert status.read_text().strip() == "held name=msm-kmsdrmfb size=1080x2400 bits=32 pitch=4352 brightness=128"
+     expected_crc = hashlib.sha256(fb.read_bytes()).hexdigest()
+     for phase in ("sent", "held"):
+diff --git a/tools/rmx1931/display-init b/tools/rmx1931/display-init
+index b50d796a3..adf4a764c 100644
+--- a/tools/rmx1931/display-init
++++ b/tools/rmx1931/display-init
+@@ -119,3 +119,15 @@ status "sent name=$name size=${width}x${height} bits=$bits pitch=$pitch brightne
+ $bb sleep 60
+ frame_snapshot held
+ status "held name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"
++# All passive data and the pre-read visual hold precede this intervention.
++out=/dev/panel-read.tmp
++echo 'RMX1931 PANEL_INTERVENTION phase=held-end timeout_s=5' >"$out"
++found=no
++for f in /sys/kernel/debug/dri/*/debug/rmx1931_panel_read; do
++ [ -r "$f" ] || continue
++ found=yes
++ $bb timeout 5 $bb cat "$f" >>"$out" || echo 'RMX1931 PANEL_READ failed-or-timeout=1 inconclusive=1' >>"$out"
++done
++[ "$found" = yes ] || echo 'RMX1931 PANEL_READ missing-debugfs=1 inconclusive=1' >>"$out"
++echo 'RMX1931 PANEL_INTERVENTION_END phase=held-end' >>"$out"
++$bb mv "$out" /dev/panel-read
+diff --git a/tools/rmx1931/init b/tools/rmx1931/init
+index a1a5c2bb2..61a8081bd 100644
+--- a/tools/rmx1931/init
++++ b/tools/rmx1931/init
+@@ -210,6 +210,10 @@ while :; do
+ 			$bb cat /dev/frame-held >/dev/ttyGS0
+ 			frame_held=yes
+ 		fi
++		if [ -s /dev/panel-read ] && [ "${panel_read_sent:-no}" != yes ]; then
++			$bb cat /dev/panel-read >/dev/ttyGS0
++			panel_read_sent=yes
++		fi
+ 		printf '%s\r\n' "$status" >/dev/ttyGS0
+ 	fi
+ 	round=$((round + 1))
+```
+Codex's diff is clean for the passive paths. I read it against the DSI host code in the repo. I also found a new lead in the DSI error handler.
+
+What checks out
+
+No hardware writes in the passive paths. The kick sample does three register reads under the interrupt lock. The perf sampling is plain reads of software fields, plus one clock-rate query in process context.
+The panel read can't deadlock itself. dsi_host_transfer takes cmd_mutex around msm_dsi_manager_cmd_xfer, and the helper does the same. The manager doesn't take cmd_mutex again. dev_mutex is only taken by power on, power off, the series worker and the frame debugfs, none of them in the transfer path.
+It runs once, last, with trylock and no retry, as agreed.
+Timing overhead: the kick hook sits right after trigger_start, so its three reads add a few microseconds after each of the first 16 kicks. Label that as overhead in the results.
+
+Recovery risk: Codex is right. I traced the same path. The timer's reboot goes through device shutdown, then DRM shutdown, then DSI power-off, which takes dev_mutex. A stalled read holding it would block the reboot. Each step is bounded, so a stall is unlikely, but possible. Have the hardware keys ready for this image: hold power about 10 seconds to force a reset, then use the recovery key combo at power-on. Because the boot partition still holds the diagnostic, a plain reboot would just run it again. That is your call to accept before flashing.
+
+New lead: the DSI error worker soft-resets the controller on an MDP FIFO underflow. In dsi_err_worker, an underflow error triggers dsi_sw_reset. If the first frame underflows, the driver may reset the DSI controller in the middle of the transfer. That fits a partial first frame followed by later frames having no effect. It's a hypothesis, but it has a free check:
+
+Grep every saved 6.18 capture and kernel log for dsi_err_worker: status=. Check also whether the replay filter in tools/rmx1931/init drops that line. It filters on DSI_*, clk and fault lines, so it may.
+Add passive counters to the diagnostic: how many times the error worker ran, the last err_work_state, and the count and timestamp of dsi_sw_reset. These are memory increments, not hardware writes.
+
+I'd run the grep before flashing and add the counters to this image. They bear directly on the first-frame question. Everything else in the table stays the same. I haven't seen the build or the package list beyond what Codex reported.
+
+## Codex implementation response — error-worker lead
+
+Searched saved text logs and all 30 `kernel-out/capture-*` directories:
+**no error-worker status matches found**. The original one-shot USB replay
+could omit the line, so this is inconclusive. Scope and exact commands are in
+[error-worker-audit.md](tools/rmx1931/review/error-worker-audit.md).
+
+Implemented per-host software accounting under the existing interrupt lock:
+
+- Error-worker invocation count, last status, and last timestamp.
+- Underflow-worker count (MDP FIFO bit `0x8`).
+- All `dsi_sw_reset` entry counts and last entry timestamp, including normal
+  startup/disable resets. Entry does not establish completion or cause.
+- `DSI_ERROR_COUNTS` in passive frame snapshots; no new hardware writes and
+  no suppression or modification of the existing reset sequence.
+- Explicit error-worker line retention in the existing USB replay filter,
+  with a passing host fixture. Later events still require phase-counter
+  comparisons because replay remains one-shot and printing is rate-limited.
+
+Compare prewrite/postwrite/sent/held deltas and kick timestamps. A nonzero
+reset count alone is not evidence of a first-frame underflow. The snapshot
+is not a complete ordered reset history. Three kick MMIO reads and counter
+bookkeeping add overhead; no microsecond duration bound has been measured.
+The predetermined next-step table above remains unchanged: underflow means
+inspect clock/bandwidth votes first; the reset explanation is a hypothesis,
+not authority to disable the reset.
+
+Built using `bash tools/rmx1931/check-display.sh --image`; ARM64 compilation,
+panel/PPS, pattern and replay-filter checks passed. All seven manifest hashes
+and both unpacked boot-payload hashes were verified. The new pair supersedes
+the older image for review:
+
+- [Current implementation diff](tools/rmx1931/review/diagnostic-current.patch)
+- [Current build log](tools/rmx1931/review/build-counters.log)
+- [Current package list, hashes and limitations](tools/rmx1931/review/README.md)
+- [Current manifest](../kernel-out/rmx1931-6.18-diagnostic/f3378eb321d5/SHA256SUMS)
+
+Current boot SHA-256:
+`f3378eb321d515664a4ad5450f49767605e3d70f1842f2eec86d94173c09b139`.
+Use only the restore ZIP paired with this new image; the older restore
+installer expects the older diagnostic hash.
+
+Normal-shutdown recovery is unchanged and remains dependent on display
+locks. No hardware-key combination has been verified here, no recovery-risk
+acceptance has been inferred, and nothing has been flashed or pushed.

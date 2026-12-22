@@ -1,0 +1,357 @@
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+index 197749e1b..2fe45e82a 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+@@ -296,6 +296,7 @@ static void dpu_debugfs_sspp_init(struct dpu_kms *dpu_kms, struct dentry *debugf
+ struct rmx_frame_word { u32 kind, id, off, val; };
+ struct rmx_frame_sample {
+ 	u64 ns, end_ns;
++	u64 core_clk_rate, max_core_clk_rate, mdp_clk_rate;
+ 	unsigned int n, phase;
+ 	bool valid, powered, overflow;
+ 	struct rmx_frame_word words[RMX_FRAME_WORDS];
+@@ -327,6 +328,9 @@ static void rmx_frame_read(struct dpu_kms *dpu, struct rmx_frame_sample *s)
+ 	struct resource *res = platform_get_resource_byname(dpu->pdev, IORESOURCE_MEM, "mdp");
+ 	unsigned int i;
+ 	s->ns = ktime_get_ns();
++	s->core_clk_rate = READ_ONCE(dpu->perf.core_clk_rate);
++	s->max_core_clk_rate = READ_ONCE(dpu->perf.max_core_clk_rate);
++	/* Clock framework queries may sleep; never query inside a CTL hook. */
+ 	s->powered = dpu->mmio && c && pm_runtime_active(&dpu->pdev->dev);
+ 	if (!s->powered)
+ 		goto done;
+@@ -391,6 +395,13 @@ void rmx1931_frame_start(struct drm_device *dev, unsigned int after)
+ 	struct rmx_frame_sample *s;
+ 	int slot;
+ 	if (!of_machine_is_compatible("realme,rmx1931") || !priv->kms) return;
++	if (after) {
++		struct dpu_kms *dpu = to_dpu_kms(priv->kms);
++		unsigned int i;
++
++		for (i = 0; i < DSI_MAX; i++)
++			msm_dsi_rmx1931_kick_sample(dpu->base.dsi[i]);
++	}
+ 	slot = atomic_inc_return(&rmx_frame_next) - 1;
+ 	if (slot >= RMX_FRAME_SLOTS) return;
+ 	s = &rmx_frame_history[slot];
+@@ -403,7 +414,9 @@ static void rmx_frame_print(struct seq_file *m, struct rmx_frame_sample *s,
+ {
+ 	unsigned int i;
+ 	seq_printf(m, "RMX1931 FRAME_SAMPLE phase=%s slot=%u after=%u ns=%llu end_ns=%llu powered=%u words=%u limit=%u overflow=%u kinds=0:PP,1:CTL,2:DSC,3:INTF,4:DSC_MUX,5:SSPP,6:LM,7:CTL_ROUTE\n",
+-	phase, slot, s->phase, s->ns, s->end_ns, s->powered, s->n, RMX_FRAME_WORDS, s->overflow);
++		phase, slot, s->phase, s->ns, s->end_ns, s->powered, s->n, RMX_FRAME_WORDS, s->overflow);
++	seq_printf(m, "RMX1931 MDP_PERF phase=%s slot=%u core_clk_rate=%llu max_core_clk_rate=%llu mdp_clk_rate=%llu mdp_clk_valid=%u units=Hz\n",
++		phase, slot, s->core_clk_rate, s->max_core_clk_rate, s->mdp_clk_rate, !strcmp(phase, "read"));
+ 	for (i = 0; i < s->n; i++)
+ 		seq_printf(m, "RMX1931 FRAME_REG phase=%s slot=%u kind=%u id=%u off=%03x val=%08x\n",
+ 			phase, slot, s->words[i].kind, s->words[i].id, s->words[i].off, s->words[i].val);
+@@ -423,6 +436,7 @@ static int rmx_frame_show(struct seq_file *m, void *unused)
+ 	if (!live) return -ENOMEM;
+ 	if (pm_runtime_get_if_active(&dpu->pdev->dev) > 0) {
+ 		rmx_frame_read(dpu, live);
++		live->mdp_clk_rate = dpu_kms_get_clk_rate(dpu, "core");
+ 		pm_runtime_put_noidle(&dpu->pdev->dev);
+ 		rmx_frame_print(m, live, "read", 0);
+ 		/* Query captured SRC0, not a newly allocated command buffer. */
+@@ -442,6 +456,17 @@ static int rmx_frame_show(struct seq_file *m, void *unused)
+ }
+ DEFINE_SHOW_ATTRIBUTE(rmx_frame);
+ 
++static int rmx_panel_read_show(struct seq_file *m, void *unused)
++{
++	struct dpu_kms *dpu = m->private;
++	unsigned int i;
++
++	for (i = 0; i < DSI_MAX; i++)
++		msm_dsi_rmx1931_panel_read(dpu->base.dsi[i], m);
++	return 0;
++}
++DEFINE_SHOW_ATTRIBUTE(rmx_panel_read);
++
+ static int dpu_kms_debugfs_init(struct msm_kms *kms, struct drm_minor *minor)
+ {
+ 	struct dpu_kms *dpu_kms = to_dpu_kms(kms);
+@@ -458,6 +483,8 @@ static int dpu_kms_debugfs_init(struct msm_kms *kms, struct drm_minor *minor)
+ 	entry = debugfs_create_dir("debug", minor->debugfs_root);
+ 	if (of_machine_is_compatible("realme,rmx1931"))
+ 		debugfs_create_file("rmx1931_frame", 0400, entry, dpu_kms, &rmx_frame_fops);
++	if (of_machine_is_compatible("realme,rmx1931"))
++		debugfs_create_file("rmx1931_panel_read", 0400, entry, dpu_kms, &rmx_panel_read_fops);
+ 
+ 	debugfs_create_x32(DPU_DEBUGFS_HWMASKNAME, 0600, entry, p);
+ 
+diff --git a/drivers/gpu/drm/msm/dsi/dsi.h b/drivers/gpu/drm/msm/dsi/dsi.h
+index 24220322b..2bbbb5d3d 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi.h
++++ b/drivers/gpu/drm/msm/dsi/dsi.h
+@@ -59,6 +59,8 @@ void msm_dsi_manager_tpg_enable(void);
+ /* dsi host */
+ struct seq_file;
+ void msm_dsi_rmx1931_frame_show(struct msm_dsi *dsi, struct seq_file *m);
++void msm_dsi_rmx1931_kick_sample(struct msm_dsi *dsi);
++void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m);
+ struct msm_dsi_host;
+ int msm_dsi_host_xfer_prepare(struct mipi_dsi_host *host,
+ 					const struct mipi_dsi_msg *msg);
+diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
+index bef3e9cd1..52dd216dd 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -151,6 +151,18 @@ struct msm_dsi_host {
+ 	u32 trace_irq_status;
+ 	u32 trace_irq_count;
+ 	u32 trace_pre[6];
++	struct {
++		u64 ns;
++		u32 status, fifo, intr;
++	} rmx_kicks[16];
++	unsigned int rmx_kicks_seen;
++	bool rmx_panel_read_done;
++	struct {
++		u64 worker_count, last_worker_ns;
++		u64 underflow_worker_count;
++		u64 reset_count, last_reset_ns;
++		u32 last_error;
++	} rmx_errors;
+ 	struct msm_mdss_irq_sample trace_parent;
+ 
+ 	u32 err_work_state;
+@@ -437,6 +449,94 @@ static void dsi_trace_write_ring(void)
+ 	mutex_unlock(&dump_lock);
+ }
+ 
++/* First 16 CTL starts, not command-DMA transfers or panel acknowledgements.
++ * Caller owns display power. Serialize publication against the debugfs reader.
++ */
++void msm_dsi_rmx1931_kick_sample(struct msm_dsi *dsi)
++{
++	struct msm_dsi_host *h;
++	unsigned long flags;
++	unsigned int n;
++
++	if (!dsi || !dsi->host)
++		return;
++	h = container_of(dsi->host, struct msm_dsi_host, base);
++	if (!h->sofef03f_m || !READ_ONCE(h->power_on))
++		return;
++	spin_lock_irqsave(&h->intr_lock, flags);
++	n = h->rmx_kicks_seen++;
++	if (n < ARRAY_SIZE(h->rmx_kicks)) {
++		h->rmx_kicks[n].ns = ktime_get_ns();
++		h->rmx_kicks[n].status = dsi_read(h, REG_DSI_STATUS0);
++		h->rmx_kicks[n].fifo = dsi_read(h, REG_DSI_FIFO_STATUS);
++		h->rmx_kicks[n].intr = dsi_read(h, REG_DSI_INTR_CTRL);
++	}
++	spin_unlock_irqrestore(&h->intr_lock, flags);
++}
++
++/* Explicit intervention endpoint, never called by the passive snapshot.
++ * A one-byte RX has two TX operations, each bounded by the existing DMA
++ * completion timeout. User space additionally applies a 5-second timeout;
++ * the independent recovery watchdog remains active throughout.
++ */
++void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m)
++{
++	static const u8 commands[] = { 0x0a, 0x0e, 0x0f, 0x05 };
++	struct msm_dsi_host *h;
++	unsigned int i;
++
++	if (!dsi || !dsi->host)
++		return;
++	h = container_of(dsi->host, struct msm_dsi_host, base);
++	if (!h->sofef03f_m)
++		return;
++	if (!mutex_trylock(&h->dev_mutex)) {
++		seq_puts(m, "RMX1931 PANEL_READ phase=held-end skipped=device-busy\n");
++		return;
++	}
++	if (!mutex_trylock(&h->cmd_mutex)) {
++		seq_puts(m, "RMX1931 PANEL_READ phase=held-end skipped=command-busy\n");
++		goto unlock_dev;
++	}
++	if (h->rmx_panel_read_done || !h->power_on || !h->enabled ||
++	    pm_runtime_get_if_active(&h->pdev->dev) <= 0) {
++		seq_puts(m, "RMX1931 PANEL_READ phase=held-end skipped=already-attempted-or-inactive\n");
++		goto unlock_cmd;
++	}
++	h->rmx_panel_read_done = true;
++	for (i = 0; i < ARRAY_SIZE(commands); i++) {
++		u8 command = commands[i], response = 0;
++		u32 status, fifo, intr;
++		u64 begin = ktime_get_ns();
++		struct mipi_dsi_msg msg = {
++			.channel = h->channel,
++			.type = MIPI_DSI_DCS_READ,
++			.flags = MIPI_DSI_MSG_USE_LPM,
++			.tx_buf = &command, .tx_len = 1,
++			.rx_buf = &response, .rx_len = 1,
++		};
++		int ret;
++
++		status = dsi_read(h, REG_DSI_STATUS0);
++		fifo = dsi_read(h, REG_DSI_FIFO_STATUS);
++		intr = dsi_read(h, REG_DSI_INTR_CTRL);
++		ret = msm_dsi_manager_cmd_xfer(h->id, &msg);
++		seq_printf(m, "RMX1931 PANEL_READ phase=held-end intervention=1 id=%d cmd=%02x begin_ns=%llu end_ns=%llu ret=%d len=%u data=%02x before_status=%08x before_fifo=%08x before_intr=%08x after_status=%08x after_fifo=%08x after_intr=%08x\n",
++			h->id, command, begin, ktime_get_ns(), ret,
++			ret == 1 ? 1U : 0U, response, status, fifo, intr,
++			dsi_read(h, REG_DSI_STATUS0),
++			dsi_read(h, REG_DSI_FIFO_STATUS),
++			dsi_read(h, REG_DSI_INTR_CTRL));
++		if (ret != 1)
++			break;
++	}
++	pm_runtime_put_noidle(&h->pdev->dev);
++unlock_cmd:
++	mutex_unlock(&h->cmd_mutex);
++unlock_dev:
++	mutex_unlock(&h->dev_mutex);
++}
++
+ /* Passive held-state read: no runtime resume or link-clock enable. */
+ void msm_dsi_rmx1931_frame_show(struct msm_dsi *dsi, struct seq_file *m)
+ {
+@@ -445,9 +545,22 @@ void msm_dsi_rmx1931_frame_show(struct msm_dsi *dsi, struct seq_file *m)
+  struct msm_dsi_host *h;
+  struct drm_dsc_picture_parameter_set pps;
+  unsigned int i;
++ unsigned int count;
++ unsigned long flags;
++ typeof(h->rmx_kicks) kicks;
++ typeof(h->rmx_errors) errors;
+  if (!dsi || !dsi->host) return;
+  h = container_of(dsi->host, struct msm_dsi_host, base);
+  mutex_lock(&h->dev_mutex);
++ spin_lock_irqsave(&h->intr_lock, flags);
++ count = h->rmx_kicks_seen;
++ memcpy(kicks, h->rmx_kicks, sizeof(kicks));
++ errors = h->rmx_errors;
++ spin_unlock_irqrestore(&h->intr_lock, flags);
++ seq_printf(m, "RMX1931 DSI_ERROR_COUNTS id=%d ns=%llu worker_count=%llu last_worker_ns=%llu last_error=%08x underflow_worker_count=%llu reset_count=%llu last_reset_ns=%llu reset_scope=all-sw-reset-entries-not-completion\n", h->id, ktime_get_ns(), errors.worker_count, errors.last_worker_ns, errors.last_error, errors.underflow_worker_count, errors.reset_count, errors.last_reset_ns);
++ seq_printf(m, "RMX1931 CTL_KICK_COUNTS id=%d seen=%u captured=%u limit=16 scope=ctl-start-not-panel-ack\n", h->id, count, min(count, 16U));
++ for (i = 0; i < min(count, 16U); i++)
++  seq_printf(m, "RMX1931 CTL_KICK id=%d kick=%u ns=%llu status=%08x fifo=%08x intr=%08x phase=after-start\n", h->id, i + 1, kicks[i].ns, kicks[i].status, kicks[i].fifo, kicks[i].intr);
+  seq_printf(m, "RMX1931 FRAME_DSI id=%d ns=%llu power_on=%u enabled=%u dsc=%u\n",
+   h->id, ktime_get_ns(), h->power_on, h->enabled, !!h->dsc);
+  if (h->dsc) {
+@@ -1409,6 +1522,15 @@ static void dsi_timing_setup(struct msm_dsi_host *msm_host, bool is_bonded_dsi)
+ static void dsi_sw_reset(struct msm_dsi_host *msm_host)
+ {
+ 	u32 ctrl;
++	unsigned long flags;
++
++	/* Software accounting only; preserve the existing reset sequence below. */
++	if (msm_host->sofef03f_m) {
++		spin_lock_irqsave(&msm_host->intr_lock, flags);
++		msm_host->rmx_errors.reset_count++;
++		msm_host->rmx_errors.last_reset_ns = ktime_get_ns();
++		spin_unlock_irqrestore(&msm_host->intr_lock, flags);
++	}
+ 
+ 	ctrl = dsi_read(msm_host, REG_DSI_CTRL);
+ 
+@@ -1948,6 +2070,17 @@ static void dsi_err_worker(struct work_struct *work)
+ 	struct msm_dsi_host *msm_host =
+ 		container_of(work, struct msm_dsi_host, err_work);
+ 	u32 status = msm_host->err_work_state;
++	unsigned long flags;
++
++	if (msm_host->sofef03f_m) {
++		spin_lock_irqsave(&msm_host->intr_lock, flags);
++		msm_host->rmx_errors.worker_count++;
++		msm_host->rmx_errors.last_worker_ns = ktime_get_ns();
++		msm_host->rmx_errors.last_error = status;
++		if (status & DSI_ERR_STATE_MDP_FIFO_UNDERFLOW)
++			msm_host->rmx_errors.underflow_worker_count++;
++		spin_unlock_irqrestore(&msm_host->intr_lock, flags);
++	}
+ 
+ 	pr_err_ratelimited("%s: status=%x\n", __func__, status);
+ 	if (status & DSI_ERR_STATE_MDP_FIFO_UNDERFLOW)
+diff --git a/tools/rmx1931/check-pattern.py b/tools/rmx1931/check-pattern.py
+index 2b7d32591..f41c50c71 100644
+--- a/tools/rmx1931/check-pattern.py
++++ b/tools/rmx1931/check-pattern.py
+@@ -18,7 +18,8 @@ with tempfile.TemporaryDirectory() as temp:
+               .replace("/dev/fb0", str(fb)).replace("/dev/panel-status", str(status))
+               .replace("! -c ", "! -f ").replace("$bb sleep", ":")
+               .replace("/sys/kernel/debug/dri", str(root / "debug"))
+-              .replace("/dev/frame-", str(root / "frame-")))
++              .replace("/dev/frame-", str(root / "frame-"))
++              .replace("/dev/panel-read", str(root / "panel-read")))
+     assert "/sys/" not in script and "/dev/fb" not in script
+     for name, value in dict(name="msm-kmsdrmfb", virtual_size="1080,2400",
+                             bits_per_pixel="32", stride="4352").items():
+@@ -33,6 +34,10 @@ with tempfile.TemporaryDirectory() as temp:
+         assert "missing-debugfs=1" in snapshot
+     assert fb.read_bytes() == b"".join(bytes([v]) * (4352 * 600) for v in (16, 64, 128, 192))
+     assert light.read_text().strip() == "128"
++    intervention = (root / "panel-read").read_text()
++    assert "phase=held-end timeout_s=5" in intervention
++    assert "missing-debugfs=1 inconclusive=1" in intervention
++    assert "PANEL_INTERVENTION_END" in intervention
+     assert status.read_text().strip() == "held name=msm-kmsdrmfb size=1080x2400 bits=32 pitch=4352 brightness=128"
+     expected_crc = hashlib.sha256(fb.read_bytes()).hexdigest()
+     for phase in ("sent", "held"):
+@@ -63,3 +68,15 @@ result = subprocess.check_output(
+           "[ 2.3] panel: RMX1931 backlight level=128 failure=ready:-11\n",
+     text=True).strip()
+ assert result == "pkt1-9e:-110", result
++
++# The one-shot USB replay must retain the otherwise unprefixed error worker.
++init_source = Path(__file__).with_name("init").read_text()
++filter_start = init_source.index("\n\t\t\t\t/dsi_err_worker: status=/")
++filter_end = init_source.index("\n\t\t\t' >/dev/ttyGS0", filter_start)
++replay = subprocess.check_output(
++    ["busybox", "awk", init_source[filter_start:filter_end]],
++    input="[ 1.0] dsi_err_worker: status=8\n[ 2.0] dsi_err_worker: status=4\n[ 3.0] unrelated\n",
++    text=True)
++assert "status=8" in replay and "status=4" in replay
++assert "unrelated" not in replay
++print("PASS: DSI error-worker replay retention")
+diff --git a/tools/rmx1931/display-init b/tools/rmx1931/display-init
+index b50d796a3..adf4a764c 100644
+--- a/tools/rmx1931/display-init
++++ b/tools/rmx1931/display-init
+@@ -119,3 +119,15 @@ status "sent name=$name size=${width}x${height} bits=$bits pitch=$pitch brightne
+ $bb sleep 60
+ frame_snapshot held
+ status "held name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"
++# All passive data and the pre-read visual hold precede this intervention.
++out=/dev/panel-read.tmp
++echo 'RMX1931 PANEL_INTERVENTION phase=held-end timeout_s=5' >"$out"
++found=no
++for f in /sys/kernel/debug/dri/*/debug/rmx1931_panel_read; do
++ [ -r "$f" ] || continue
++ found=yes
++ $bb timeout 5 $bb cat "$f" >>"$out" || echo 'RMX1931 PANEL_READ failed-or-timeout=1 inconclusive=1' >>"$out"
++done
++[ "$found" = yes ] || echo 'RMX1931 PANEL_READ missing-debugfs=1 inconclusive=1' >>"$out"
++echo 'RMX1931 PANEL_INTERVENTION_END phase=held-end' >>"$out"
++$bb mv "$out" /dev/panel-read
+diff --git a/tools/rmx1931/init b/tools/rmx1931/init
+index a1a5c2bb2..04dd5e3a9 100644
+--- a/tools/rmx1931/init
++++ b/tools/rmx1931/init
+@@ -170,6 +170,10 @@ while :; do
+ 		# Retain kernel timestamps; send display trace records, not input data.
+ 		if [ -f /display-init ] && [ "$trace_sent" != yes ]; then
+ 			$bb dmesg | $bb awk '
++				/dsi_err_worker: status=/ {
++					print "RMX1931 TRACE " $0
++					next
++				}
+ 				/RMX1931 DSI_STAGE=/ || /DSI DMA timeout/ ||
+ 				/RMX1931 (DSI_SERIES|MDP_SERIES)/ ||
+ 				/RMX1931 DSI_FAST/ || /RMX1931 DSI_BUFFER/ ||
+@@ -210,6 +214,10 @@ while :; do
+ 			$bb cat /dev/frame-held >/dev/ttyGS0
+ 			frame_held=yes
+ 		fi
++		if [ -s /dev/panel-read ] && [ "${panel_read_sent:-no}" != yes ]; then
++			$bb cat /dev/panel-read >/dev/ttyGS0
++			panel_read_sent=yes
++		fi
+ 		printf '%s\r\n' "$status" >/dev/ttyGS0
+ 	fi
+ 	round=$((round + 1))

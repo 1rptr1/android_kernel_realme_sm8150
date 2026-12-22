@@ -170,6 +170,10 @@ while :; do
 		# Retain kernel timestamps; send display trace records, not input data.
 		if [ -f /display-init ] && [ "$trace_sent" != yes ]; then
 			$bb dmesg | $bb awk '
+				/dsi_err_worker: status=/ {
+					print "RMX1931 TRACE " $0
+					next
+				}
 				/RMX1931 DSI_STAGE=/ || /DSI DMA timeout/ ||
 				/RMX1931 (DSI_SERIES|MDP_SERIES)/ ||
 				/RMX1931 DSI_FAST/ || /RMX1931 DSI_BUFFER/ ||
@@ -209,6 +213,10 @@ while :; do
 		if [ -s /dev/frame-held ] && [ "${frame_held:-no}" != yes ]; then
 			$bb cat /dev/frame-held >/dev/ttyGS0
 			frame_held=yes
+		fi
+		if [ -s /dev/panel-read ] && [ "${panel_read_sent:-no}" != yes ]; then
+			$bb cat /dev/panel-read >/dev/ttyGS0
+			panel_read_sent=yes
 		fi
 		printf '%s\r\n' "$status" >/dev/ttyGS0
 	fi

@@ -18,7 +18,8 @@ with tempfile.TemporaryDirectory() as temp:
               .replace("/dev/fb0", str(fb)).replace("/dev/panel-status", str(status))
               .replace("! -c ", "! -f ").replace("$bb sleep", ":")
               .replace("/sys/kernel/debug/dri", str(root / "debug"))
-              .replace("/dev/frame-", str(root / "frame-")))
+              .replace("/dev/frame-", str(root / "frame-"))
+              .replace("/dev/panel-read", str(root / "panel-read")))
     assert "/sys/" not in script and "/dev/fb" not in script
     for name, value in dict(name="msm-kmsdrmfb", virtual_size="1080,2400",
                             bits_per_pixel="32", stride="4352").items():
@@ -33,6 +34,10 @@ with tempfile.TemporaryDirectory() as temp:
         assert "missing-debugfs=1" in snapshot
     assert fb.read_bytes() == b"".join(bytes([v]) * (4352 * 600) for v in (16, 64, 128, 192))
     assert light.read_text().strip() == "128"
+    intervention = (root / "panel-read").read_text()
+    assert "phase=held-end timeout_s=5" in intervention
+    assert "missing-debugfs=1 inconclusive=1" in intervention
+    assert "PANEL_INTERVENTION_END" in intervention
     assert status.read_text().strip() == "held name=msm-kmsdrmfb size=1080x2400 bits=32 pitch=4352 brightness=128"
     expected_crc = hashlib.sha256(fb.read_bytes()).hexdigest()
     for phase in ("sent", "held"):
@@ -63,3 +68,15 @@ result = subprocess.check_output(
           "[ 2.3] panel: RMX1931 backlight level=128 failure=ready:-11\n",
     text=True).strip()
 assert result == "pkt1-9e:-110", result
+
+# The one-shot USB replay must retain the otherwise unprefixed error worker.
+init_source = Path(__file__).with_name("init").read_text()
+filter_start = init_source.index("\n\t\t\t\t/dsi_err_worker: status=/")
+filter_end = init_source.index("\n\t\t\t' >/dev/ttyGS0", filter_start)
+replay = subprocess.check_output(
+    ["busybox", "awk", init_source[filter_start:filter_end]],
+    input="[ 1.0] dsi_err_worker: status=8\n[ 2.0] dsi_err_worker: status=4\n[ 3.0] unrelated\n",
+    text=True)
+assert "status=8" in replay and "status=4" in replay
+assert "unrelated" not in replay
+print("PASS: DSI error-worker replay retention")

@@ -119,3 +119,15 @@ status "sent name=$name size=${width}x${height} bits=$bits pitch=$pitch brightne
 $bb sleep 60
 frame_snapshot held
 status "held name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"
+# All passive data and the pre-read visual hold precede this intervention.
+out=/dev/panel-read.tmp
+echo 'RMX1931 PANEL_INTERVENTION phase=held-end timeout_s=5' >"$out"
+found=no
+for f in /sys/kernel/debug/dri/*/debug/rmx1931_panel_read; do
+ [ -r "$f" ] || continue
+ found=yes
+ $bb timeout 5 $bb cat "$f" >>"$out" || echo 'RMX1931 PANEL_READ failed-or-timeout=1 inconclusive=1' >>"$out"
+done
+[ "$found" = yes ] || echo 'RMX1931 PANEL_READ missing-debugfs=1 inconclusive=1' >>"$out"
+echo 'RMX1931 PANEL_INTERVENTION_END phase=held-end' >>"$out"
+$bb mv "$out" /dev/panel-read

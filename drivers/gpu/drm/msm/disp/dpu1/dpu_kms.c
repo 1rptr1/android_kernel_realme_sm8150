@@ -296,6 +296,7 @@ static void dpu_debugfs_sspp_init(struct dpu_kms *dpu_kms, struct dentry *debugf
 struct rmx_frame_word { u32 kind, id, off, val; };
 struct rmx_frame_sample {
 	u64 ns, end_ns;
+	u64 core_clk_rate, max_core_clk_rate, mdp_clk_rate;
 	unsigned int n, phase;
 	bool valid, powered, overflow;
 	struct rmx_frame_word words[RMX_FRAME_WORDS];
@@ -327,6 +328,9 @@ static void rmx_frame_read(struct dpu_kms *dpu, struct rmx_frame_sample *s)
 	struct resource *res = platform_get_resource_byname(dpu->pdev, IORESOURCE_MEM, "mdp");
 	unsigned int i;
 	s->ns = ktime_get_ns();
+	s->core_clk_rate = READ_ONCE(dpu->perf.core_clk_rate);
+	s->max_core_clk_rate = READ_ONCE(dpu->perf.max_core_clk_rate);
+	/* Clock framework queries may sleep; never query inside a CTL hook. */
 	s->powered = dpu->mmio && c && pm_runtime_active(&dpu->pdev->dev);
 	if (!s->powered)
 		goto done;
@@ -391,6 +395,13 @@ void rmx1931_frame_start(struct drm_device *dev, unsigned int after)
 	struct rmx_frame_sample *s;
 	int slot;
 	if (!of_machine_is_compatible("realme,rmx1931") || !priv->kms) return;
+	if (after) {
+		struct dpu_kms *dpu = to_dpu_kms(priv->kms);
+		unsigned int i;
+
+		for (i = 0; i < DSI_MAX; i++)
+			msm_dsi_rmx1931_kick_sample(dpu->base.dsi[i]);
+	}
 	slot = atomic_inc_return(&rmx_frame_next) - 1;
 	if (slot >= RMX_FRAME_SLOTS) return;
 	s = &rmx_frame_history[slot];
@@ -403,7 +414,9 @@ static void rmx_frame_print(struct seq_file *m, struct rmx_frame_sample *s,
 {
 	unsigned int i;
 	seq_printf(m, "RMX1931 FRAME_SAMPLE phase=%s slot=%u after=%u ns=%llu end_ns=%llu powered=%u words=%u limit=%u overflow=%u kinds=0:PP,1:CTL,2:DSC,3:INTF,4:DSC_MUX,5:SSPP,6:LM,7:CTL_ROUTE\n",
-	phase, slot, s->phase, s->ns, s->end_ns, s->powered, s->n, RMX_FRAME_WORDS, s->overflow);
+		phase, slot, s->phase, s->ns, s->end_ns, s->powered, s->n, RMX_FRAME_WORDS, s->overflow);
+	seq_printf(m, "RMX1931 MDP_PERF phase=%s slot=%u core_clk_rate=%llu max_core_clk_rate=%llu mdp_clk_rate=%llu mdp_clk_valid=%u units=Hz\n",
+		phase, slot, s->core_clk_rate, s->max_core_clk_rate, s->mdp_clk_rate, !strcmp(phase, "read"));
 	for (i = 0; i < s->n; i++)
 		seq_printf(m, "RMX1931 FRAME_REG phase=%s slot=%u kind=%u id=%u off=%03x val=%08x\n",
 			phase, slot, s->words[i].kind, s->words[i].id, s->words[i].off, s->words[i].val);
@@ -423,6 +436,7 @@ static int rmx_frame_show(struct seq_file *m, void *unused)
 	if (!live) return -ENOMEM;
 	if (pm_runtime_get_if_active(&dpu->pdev->dev) > 0) {
 		rmx_frame_read(dpu, live);
+		live->mdp_clk_rate = dpu_kms_get_clk_rate(dpu, "core");
 		pm_runtime_put_noidle(&dpu->pdev->dev);
 		rmx_frame_print(m, live, "read", 0);
 		/* Query captured SRC0, not a newly allocated command buffer. */
@@ -442,6 +456,17 @@ static int rmx_frame_show(struct seq_file *m, void *unused)
 }
 DEFINE_SHOW_ATTRIBUTE(rmx_frame);
 
+static int rmx_panel_read_show(struct seq_file *m, void *unused)
+{
+	struct dpu_kms *dpu = m->private;
+	unsigned int i;
+
+	for (i = 0; i < DSI_MAX; i++)
+		msm_dsi_rmx1931_panel_read(dpu->base.dsi[i], m);
+	return 0;
+}
+DEFINE_SHOW_ATTRIBUTE(rmx_panel_read);
+
 static int dpu_kms_debugfs_init(struct msm_kms *kms, struct drm_minor *minor)
 {
 	struct dpu_kms *dpu_kms = to_dpu_kms(kms);
@@ -458,6 +483,8 @@ static int dpu_kms_debugfs_init(struct msm_kms *kms, struct drm_minor *minor)
 	entry = debugfs_create_dir("debug", minor->debugfs_root);
 	if (of_machine_is_compatible("realme,rmx1931"))
 		debugfs_create_file("rmx1931_frame", 0400, entry, dpu_kms, &rmx_frame_fops);
+	if (of_machine_is_compatible("realme,rmx1931"))
+		debugfs_create_file("rmx1931_panel_read", 0400, entry, dpu_kms, &rmx_panel_read_fops);
 
 	debugfs_create_x32(DPU_DEBUGFS_HWMASKNAME, 0600, entry, p);
 
