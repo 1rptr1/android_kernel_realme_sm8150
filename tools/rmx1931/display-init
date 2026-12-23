@@ -45,6 +45,9 @@ frame_snapshot() {
   echo "RMX1931 DRM_STATE_END phase=$phase" >>"$out"
  done
  echo "RMX1931 FRAME_END phase=$phase" >>"$out"
+ if [ "$phase" = held ] && [ -s /dev/frame-window ]; then
+  $bb cat /dev/frame-window >>"$out"
+ fi
  $bb mv "$out" /dev/frame-$phase
 }
 
@@ -71,11 +74,12 @@ echo 0 >"$fb/blank" || fail unblank
 frame_snapshot prewrite
 status "drawing name=$name size=${width}x${height} bits=$bits pitch=$pitch"
 set -o pipefail
-{
+draw_bands() {
 	for shade in '\020' '\100' '\200' '\300'; do
 		$bb dd if=/dev/zero bs="$pitch" count=600 | $bb tr '\000' "$shade" || fail write
 	done
-} >/dev/fb0 || fail write
+} > /dev/fb0
+draw_bands || fail write
 frame_snapshot postwrite
 $bb sleep 1
 if ! echo 128 >"$light"; then
@@ -116,7 +120,17 @@ frame_snapshot sent
 status "sent name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"
 # Keep the pattern and backlight active.  The previous forced dim made a blank
 # panel indistinguishable from a failed DSI link during the visual check.
-$bb sleep 60
+# Keep the sent snapshot as the pre-redraw control. Re-submit all rows
+# after display-on, without changing pixel values or panel commands.
+$bb sleep 10
+for f in /sys/kernel/debug/dri/*/debug/rmx1931_window; do
+ [ -r "$f" ] || continue
+ $bb cat "$f" >/dev/frame-window &
+ $bb usleep 30000
+ break
+done
+draw_bands || fail redraw
+$bb sleep 50
 frame_snapshot held
 status "held name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"
 # All passive data and the pre-read visual hold precede this intervention.

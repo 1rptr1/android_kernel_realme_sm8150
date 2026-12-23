@@ -24,9 +24,12 @@ with tempfile.TemporaryDirectory() as temp:
     for name, value in dict(name="msm-kmsdrmfb", virtual_size="1080,2400",
                             bits_per_pixel="32", stride="4352").items():
         (root / name).write_text(value + "\n")
+    script = script.replace("draw_bands() {", "draw_bands() {\n echo draw >>" + str(root / "events"))
+    script = script.replace("frame_snapshot sent", "echo sent >>" + str(root / "events") + "\nframe_snapshot sent")
     fb.touch()
     light.touch()
     subprocess.run(["busybox", "ash"], input=script, text=True, check=True)
+    assert (root / "events").read_text().splitlines() == ["draw", "sent", "draw"]
     for phase in ("prewrite", "postwrite", "sent", "held"):
         snapshot = (root / f"frame-{phase}").read_text()
         assert f"FRAME_BEGIN phase={phase}" in snapshot

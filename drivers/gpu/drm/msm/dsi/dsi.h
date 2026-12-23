@@ -58,6 +58,7 @@ void msm_dsi_manager_tpg_enable(void);
 
 /* dsi host */
 struct seq_file;
+void msm_dsi_rmx1931_window(struct msm_dsi *dsi, struct seq_file *m);
 void msm_dsi_rmx1931_frame_show(struct msm_dsi *dsi, struct seq_file *m);
 void msm_dsi_rmx1931_kick_sample(struct msm_dsi *dsi);
 void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m);

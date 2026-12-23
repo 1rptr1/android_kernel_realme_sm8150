@@ -303,11 +303,43 @@ struct rmx_frame_sample {
 };
 static struct rmx_frame_sample rmx_frame_history[RMX_FRAME_SLOTS];
 static atomic_t rmx_frame_next = ATOMIC_INIT(0);
-static atomic64_t rmx_frame_counts[3][16];
+static atomic64_t rmx_frame_counts[5][16];
+/* Publish each timestamp once. IRQ callbacks do not read MMIO or print. */
+static u64 rmx_event_ns[5][16][32];
+
 void rmx1931_frame_event(unsigned int event, unsigned int id)
 {
-	if (of_machine_is_compatible("realme,rmx1931") && event < 3 && id < 16)
-		atomic64_inc(&rmx_frame_counts[event][id]);
+	u64 n;
+
+	if (event >= ARRAY_SIZE(rmx_frame_counts) || id >= 16 ||
+	    !of_machine_is_compatible("realme,rmx1931"))
+		return;
+
+	n = atomic64_inc_return(&rmx_frame_counts[event][id]) - 1;
+	if (n < ARRAY_SIZE(rmx_event_ns[event][id]))
+		smp_store_release(&rmx_event_ns[event][id][n], ktime_get_ns());
+}
+
+static void rmx_event_show(struct seq_file *m)
+{
+	static const char * const names[] = {
+		"pre_snapshot", "pp_done", "frame_done", "rd_ptr", "ctl_irq",
+	};
+	unsigned int e, id, i;
+
+	for (e = 0; e < ARRAY_SIZE(names); e++) {
+		for (id = 0; id < 16; id++) {
+			u64 seen = atomic64_read(&rmx_frame_counts[e][id]);
+
+			for (i = 0; i < min_t(u64, seen, ARRAY_SIZE(rmx_event_ns[e][id])); i++) {
+				u64 ns = smp_load_acquire(&rmx_event_ns[e][id][i]);
+
+				if (ns)
+					seq_printf(m, "RMX1931 FRAME_EVENT event=%s id=%u n=%u ns=%llu seen=%llu limit=32\n",
+						   names[e], id, i + 1, ns, seen);
+			}
+		}
+	}
 }
 static void rmx_frame_range(struct rmx_frame_sample *s, void __iomem *base,
 	unsigned int kind, unsigned int id, unsigned int first, unsigned int last,
@@ -433,6 +465,7 @@ static int rmx_frame_show(struct seq_file *m, void *unused)
 	unsigned int i;
 	seq_printf(m, "RMX1931 FRAME_COUNTS ns=%llu scope=boot callbacks-not-panel-ack starts_seen=%d\n", ktime_get_ns(), atomic_read(&rmx_frame_next) / 2);
 	rmx1931_damage_show(m);
+	rmx_event_show(m);
 	for (i = 0; i < 16; i++)
 		seq_printf(m, "RMX1931 FRAME_COUNT id=%u ctl_start=%lld pp_done=%lld frame_done=%lld\n", i, atomic64_read(&rmx_frame_counts[0][i]), atomic64_read(&rmx_frame_counts[1][i]), atomic64_read(&rmx_frame_counts[2][i]));
 	for (i = 0; i < RMX_FRAME_SLOTS; i++)
@@ -460,6 +493,27 @@ static int rmx_frame_show(struct seq_file *m, void *unused)
 	return 0;
 }
 DEFINE_SHOW_ATTRIBUTE(rmx_frame);
+
+static int rmx_window_show(struct seq_file *m, void *unused)
+{
+	struct dpu_kms *dpu = m->private;
+
+	msm_dsi_rmx1931_window(dpu->base.dsi[0], m);
+	return 0;
+}
+
+static int rmx_window_open(struct inode *inode, struct file *file)
+{
+	/* 600 records under 100 bytes each; avoid seq_file re-running the window. */
+	return single_open_size(file, rmx_window_show, inode->i_private, SZ_64K);
+}
+
+static const struct file_operations rmx_window_fops = {
+	.owner = THIS_MODULE,
+	.open = rmx_window_open,
+	.read = seq_read,
+	.release = single_release,
+};
 
 static int rmx_panel_read_show(struct seq_file *m, void *unused)
 {
@@ -504,6 +558,9 @@ static int dpu_kms_debugfs_init(struct msm_kms *kms, struct drm_minor *minor)
 		debugfs_create_file("rmx1931_frame", 0400, entry, dpu_kms, &rmx_frame_fops);
 	if (of_machine_is_compatible("realme,rmx1931"))
 		debugfs_create_file("rmx1931_panel_read", 0400, entry, dpu_kms, &rmx_panel_read_fops);
+
+	if (of_machine_is_compatible("realme,rmx1931"))
+		debugfs_create_file("rmx1931_window", 0400, entry, dpu_kms, &rmx_window_fops);
 
 	debugfs_create_x32(DPU_DEBUGFS_HWMASKNAME, 0600, entry, p);
 

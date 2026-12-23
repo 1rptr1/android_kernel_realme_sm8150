@@ -27,6 +27,15 @@ def main():
     parser.add_argument("downstream")
     parser.add_argument("upstream")
     args = parser.parse_args()
+    # Raw dumps, unlike FRAME_DSI_REG, include the downstream +4 origin.
+    for label, path, index in (("414", args.downstream, 1), ("618", args.upstream, 0)):
+        rows = re.findall(r"DSI_DUMP off=080 ([0-9a-f]{8}) ([0-9a-f]{8})\b",
+                          Path(path).read_text())
+        if not rows:
+            print(f"{label} TRIG_CTRL: unavailable")
+        for value in sorted({int(row[index], 16) for row in rows}):
+            print(f"{label} TRIG_CTRL={value:08x} mdp={(value >> 4) & 7} "
+                  f"dma={value & 7} block={(value >> 12) & 1}")
     ap, ar, ad = parse(args.downstream)
     bp, br, bd = parse(args.upstream)
     complete = set(ap) == set(bp) == set(range(0, 128, 16))

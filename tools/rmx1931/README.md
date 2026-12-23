@@ -149,3 +149,22 @@ snapshot omits sensor and touch binding fields to preserve the error and timer.
 If the phone stays on
 the logo, capture USB status anyway. Return to TWRP and restore Android
 with this build's paired ZIP after the test.
+
+### Consecutive display diagnostics in TWRP
+
+Keep the host backup and all paired packages. Record each boot in a fresh
+capture-<image ID>/runN.log under kernel-out; never truncate a prior run.
+Use review/index-runs.py to compare saved logs offline; keep visual outcomes
+in review/display-plan.md. No reboot is needed to reanalyze an existing log.
+
+After timed recovery verify device, DTBO and full current boot hash. For an
+unchanged image, reboot from TWRP without writing boot. For a different
+verified pair, run python3 tools/rmx1931/transition.py CURRENT_ID TARGET_ID
+using the two 12-character package folder names. Transfer the FROM…TO ZIP
+and target restore ZIP, verify their SHA-256s on the phone, install only
+the transition and verify the full target boot hash before rebooting.
+The ordinary installer still requires the original boot. TWRP RAM is lost
+on reboot; keep both restore packages on the host. If the hash is unexpected
+or recovery fails, stop the batch and recover rather than force a transition.
+At batch end install the restore paired with the currently installed image
+once; verify original boot and DTBO and Android boot completion.

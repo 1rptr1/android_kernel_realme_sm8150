@@ -34,6 +34,8 @@ def check(blob, index):
     display = "/soc/qcom,dsi-display@25"
     assert get(blob, display, "qcom,dsi-panel") == get(blob, PANEL, "phandle")
     assert get(blob, PANEL, "oppo,mdss-dsi-vendor-name", "s") == "SOFEF03F_M"
+    props = subprocess.check_output(["fdtget", "-p", blob, PANEL], text=True)
+    assert "qcom,mdss-dsi-tx-eot-append" not in props.splitlines()
     node = f"{PANEL}/qcom,mdss-dsi-display-timings/timing@{index}"
 
     def field(name):

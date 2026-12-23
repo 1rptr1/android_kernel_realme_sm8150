@@ -1,0 +1,139 @@
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+index 0bea50b3c..69b2e09f1 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+@@ -339,12 +339,12 @@ static void rmx_frame_read(struct dpu_kms *dpu, struct rmx_frame_sample *s)
+ 		void __iomem *base = dpu->mmio + c->sspp[i].base;
+ 		rmx_frame_range(s, base, 5, c->sspp[i].id, 0x0, 0x0, c->sspp[i].len);
+ 		rmx_frame_range(s, base, 5, c->sspp[i].id, 0x8, 0x28, c->sspp[i].len);
+-		rmx_frame_range(s, base, 5, c->sspp[i].id, 0x30, 0x38, c->sspp[i].len);
++		rmx_frame_range(s, base, 5, c->sspp[i].id, 0x30, 0x3c, c->sspp[i].len);
+ 		/* REC1 geometry, multirect mode and REC1 format; no status clears. */
+ 		if (test_bit(DPU_SSPP_SMART_DMA_V1, &c->sspp[i].features) ||
+ 		    test_bit(DPU_SSPP_SMART_DMA_V2, &c->sspp[i].features))
+ 			rmx_frame_range(s, base, 5, c->sspp[i].id,
+-					0x160, 0x17c, c->sspp[i].len);
++					0x160, 0x180, c->sspp[i].len);
+ 	}
+ 	for (i = 0; i < c->mixer_count; i++) {
+ 		unsigned int stage;
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+index cc194c6cb..d6d284c74 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+@@ -10,6 +10,7 @@
+ #include <linux/debugfs.h>
+ #include <linux/dma-buf.h>
+ #include <linux/of.h>
++#include <linux/moduleparam.h>
+ 
+ #include <drm/drm_atomic.h>
+ #include <drm/drm_atomic_uapi.h>
+@@ -1361,6 +1362,30 @@ static void dpu_plane_flush_csc(struct dpu_plane *pdpu, struct dpu_sw_pipe *pipe
+ 
+ }
+ 
++/* Diagnostic only: preserve normal multirect setup until final flush. */
++static unsigned int rmx_fill;
++module_param_named(rmx1931_fill, rmx_fill, uint, 0600);
++
++static bool rmx1931_fill_override(struct dpu_plane *pdpu,
++				  struct dpu_plane_state *state)
++{
++	unsigned int phase = READ_ONCE(rmx_fill);
++	struct dpu_hw_sspp *sspp = state->pipe.sspp;
++
++	if ((phase != 1 && phase != 2) || !of_machine_is_compatible("realme,rmx1931") ||
++	    !sspp || state->r_pipe.sspp != sspp || !sspp->ops.setup_solidfill ||
++	    state->pipe.multirect_index != DPU_SSPP_RECT_0 ||
++	    state->r_pipe.multirect_index != DPU_SSPP_RECT_1 ||
++	    state->pipe_cfg.dst_rect.x2 != 540 ||
++	    state->r_pipe_cfg.dst_rect.x1 != 540 ||
++	    state->r_pipe_cfg.dst_rect.x2 != 1080 ||
++	    state->r_pipe_cfg.dst_rect.y2 != 2400)
++		return false;
++
++	_dpu_plane_color_fill(pdpu, phase == 1 ? 0x303030 : 0xb0b0b0, 0xff);
++	return true;
++}
++
+ /**
+  * dpu_plane_flush - final plane operations before commit flush
+  * @plane: Pointer to drm plane structure
+@@ -1388,7 +1413,7 @@ void dpu_plane_flush(struct drm_plane *plane)
+ 	else if (pdpu->color_fill & DPU_PLANE_COLOR_FILL_FLAG)
+ 		/* force 100% alpha */
+ 		_dpu_plane_color_fill(pdpu, pdpu->color_fill, 0xFF);
+-	else {
++	else if (!rmx1931_fill_override(pdpu, pstate)) {
+ 		dpu_plane_flush_csc(pdpu, &pstate->pipe);
+ 		dpu_plane_flush_csc(pdpu, &pstate->r_pipe);
+ 	}
+diff --git a/tools/rmx1931/check-pattern.py b/tools/rmx1931/check-pattern.py
+index eda8945d1..7f97ce2fc 100644
+--- a/tools/rmx1931/check-pattern.py
++++ b/tools/rmx1931/check-pattern.py
+@@ -13,6 +13,7 @@ with tempfile.TemporaryDirectory() as temp:
+     light = root / "brightness"
+     status = root / "panel-status"
+     script = (source.replace("/bin/busybox", "busybox")
++              .replace("/sys/module/msm/parameters/rmx1931_fill", str(root / "fill"))
+               .replace("/sys/class/graphics/fb0", temp)
+               .replace("/sys/class/backlight/rmx1931-panel/brightness", str(light))
+               .replace("/dev/fb0", str(fb)).replace("/dev/panel-status", str(status))
+@@ -33,6 +34,7 @@ with tempfile.TemporaryDirectory() as temp:
+         assert f"FRAME_END phase={phase}" in snapshot
+         assert "missing-debugfs=1" in snapshot
+     assert fb.read_bytes() == b"".join(bytes([v]) * (4352 * 600) for v in (16, 64, 128, 192))
++    assert (root / "fill").read_text().strip() == "2"
+     assert light.read_text().strip() == "128"
+     intervention = (root / "panel-read").read_text()
+     assert "phase=held-end timeout_s=5" in intervention
+diff --git a/tools/rmx1931/check-readback.sh b/tools/rmx1931/check-readback.sh
+index c7e7f6b82..acefcde89 100644
+--- a/tools/rmx1931/check-readback.sh
++++ b/tools/rmx1931/check-readback.sh
+@@ -2,7 +2,7 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ set -euo pipefail
+ cd "$(dirname "$0")/../.."
+-test_binary=$(mktemp /tmp/rmx1931-readback-XXXXXX)
++test_binary=$(mktemp "${TMPDIR:-/tmp}/rmx1931-readback-XXXXXX")
+ trap 'rm -f "$test_binary"' EXIT
+ "${HOSTCC:-gcc}" -std=c11 -Wall -Wextra -Werror \
+     tools/rmx1931/check-readback.c -o "$test_binary"
+diff --git a/tools/rmx1931/display-init b/tools/rmx1931/display-init
+index adf4a764c..fab3f83a5 100644
+--- a/tools/rmx1931/display-init
++++ b/tools/rmx1931/display-init
+@@ -13,6 +13,7 @@ frame_snapshot() {
+  out=/dev/frame-$phase.tmp
+  echo "RMX1931 FRAME_BEGIN phase=$phase" >"$out"
+  found=no
++ echo "RMX1931 FILL_REQUEST phase=$phase value=$($bb cat "$fill") uptime=$($bb cat /proc/uptime)" >>"$out"
+  for f in /sys/kernel/debug/dri/*/debug/rmx1931_frame; do
+   [ -r "$f" ] || continue
+   found=yes
+@@ -68,7 +69,9 @@ read -r pitch <"$fb/stride" || fail pitch
+ 
+ # Four horizontal grey bands. Include row padding to avoid diagonal edges.
+ echo 0 >"$fb/blank" || fail unblank
++fill=/sys/module/msm/parameters/rmx1931_fill
+ frame_snapshot prewrite
++echo 1 >"$fill" || fail fill-dark
+ status "drawing name=$name size=${width}x${height} bits=$bits pitch=$pitch"
+ set -o pipefail
+ {
+@@ -116,7 +119,11 @@ frame_snapshot sent
+ status "sent name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"
+ # Keep the pattern and backlight active.  The previous forced dim made a blank
+ # panel indistinguishable from a failed DSI link during the visual check.
+-$bb sleep 60
++$bb sleep 15
++echo 2 >"$fill" || fail fill-light
++# Redraw identical pixels so fbdev schedules another dirty commit.
++$bb dd if=/dev/zero bs="$pitch" count=1 | $bb tr '\000' '\020' | $bb dd of=/dev/fb0 conv=notrunc || fail redraw
++$bb sleep 45
+ frame_snapshot held
+ status "held name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"
+ # All passive data and the pre-read visual hold precede this intervention.

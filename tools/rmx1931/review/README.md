@@ -1,3 +1,5 @@
+**Current handoff:** [23 December results and archived captures](runs-20261223/README.md). The sections below describe earlier candidates.
+
 # Diagnostic package review — 2026-12-22
 
 ## Readback-validation candidate — not flashed

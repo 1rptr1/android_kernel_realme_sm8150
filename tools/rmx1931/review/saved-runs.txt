@@ -1,0 +1,19 @@
+capture-1ee59db7c4c3-20261222-c3R05H/run1.log 3de1639a12dd913ade41887d680ab7ce16c7e7777b9ff022262a804fbfc341b8 {'prewrite': 2, 'postwrite': 14, 'sent': 14, 'held': 14}
+capture-2a6e35ce7823/run1.log 2260bd2e691241f8c088f5bb1034899c646ee7014548e35d85af4f84442dc852 {'prewrite': 2, 'postwrite': 16, 'sent': 16, 'held': 27}
+samples 600 valid 600 redraw_ns 15344620983 15526885567 in_redraw 150 MDP_BUSY 88 status Counter({'0x5': 88, '0x0': 62})
+busy samples per observed CTL-to-PP interval [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8]
+capture-799a003607e6/run1.log 97c76fca2803b222c8c2446a5a45144171f66682257bdd17c5d050feb4277628 {'prewrite': 2, 'postwrite': 17, 'sent': 17, 'held': 32}
+Missing end marker, partial snapshot: ['sent']
+capture-c2a22b6634eb/run1.log 63e76d93bc21f0525ebbd9e470d3e81f559640dfcd12dc44330675920e355ac9 {'prewrite': 2, 'postwrite': 14, 'sent': 14, 'held': 14}
+capture-cb2bc62162d3/run1.log 40c2fca2210d660cfc12c9c2d826c7b10064631026e78d2c62eb8083bca03e24 {'prewrite': 2, 'postwrite': 17, 'sent': 17, 'held': 17}
+capture-d0feae160e91/run1.log 7f359bf3ccd23abfc10f71513e2aa9c6ee32f1f16ec291ab53aaf3ca3645ac59 {'prewrite': 2, 'postwrite': 16, 'sent': 16, 'held': 28}
+samples 600 valid 600 redraw_ns 15172548640 15364266973 in_redraw 158 MDP_BUSY 94 status Counter({'0x5': 94, '0x0': 64})
+busy samples per observed CTL-to-PP interval [8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 8, 7]
+capture-f0d40d68080c/run1.log c3d23a348ab326a92db61676c7634bb1cdea55a424b42fbc6b90347273e6b470 {'prewrite': 2, 'postwrite': 16, 'sent': 16, 'held': 17}
+capture-f3378eb321d5-20261222-hOSAJp/run1.log 0b9239de79e41edf4c98c660b5334cc906012adaadd81bc4cdb2c760fc03b165 {'prewrite': 2, 'postwrite': 17, 'sent': 17, 'held': 17}
+capture-f3378eb321d5-20261222-hOSAJp/run2.log 27a23457b39ebd930f24964172243b3ecb3e76c31665c536f0b61e91e0f57978 {'prewrite': 2, 'postwrite': 16, 'sent': 16, 'held': 16}
+capture-f3378eb321d5-20261222-hOSAJp/run3.log ed947d6cc1626dea40e3d30dc43bfb706c4327064431794cae54d62dd9284b40 {'prewrite': 2, 'postwrite': 15, 'sent': 15, 'held': 15}
+capture-f70aa37653ca/run1.log fc0475375388c8792d024a372a81892fde821e057aa31e63c96bb68a295d180a {'prewrite': 2, 'postwrite': 16, 'sent': 16, 'held': 28}
+Missing end marker, partial snapshot: ['sent']
+samples 600 valid 600 redraw_ns 15288483327 15483270410 in_redraw 160 MDP_BUSY 93 status Counter({'0x5': 93, '0x0': 67})
+busy samples per observed CTL-to-PP interval [8, 7, 8, 7, 8, 7, 8, 8, 8, 8, 8, 8]

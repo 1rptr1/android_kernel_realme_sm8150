@@ -157,11 +157,14 @@ struct msm_dsi_host {
 		u32 status, fifo, intr;
 	} rmx_kicks[16];
 	unsigned int rmx_kicks_seen;
+	atomic_t rmx_fifo_pulses;
 	bool rmx_panel_read_done;
 	/* Only accessed under cmd_mutex during the explicit final intervention. */
 	struct {
 		bool active, clear_seen, rx_seen, tx_seen;
 		u32 cleared_ctrl, rx_ctrl, rx_data[4];
+		u32 fifo_words[2], fifo_ctrl[2];
+		u8 fifo_sent;
 		u8 header[4], tx_header[4];
 		enum rmx1931_rx_result check;
 	} rmx_rx;
@@ -550,6 +553,10 @@ void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m)
 			dsi_read(h, REG_DSI_STATUS0),
 			dsi_read(h, REG_DSI_FIFO_STATUS),
 			dsi_read(h, REG_DSI_INTR_CTRL));
+		seq_printf(m, "RMX1931 PANEL_FIFO cmd=%02x sent=%u words=%08x,%08x ctrl=%08x,%08x final=%08x\n",
+			   command, h->rmx_rx.fifo_sent, h->rmx_rx.fifo_words[0],
+			   h->rmx_rx.fifo_words[1], h->rmx_rx.fifo_ctrl[0],
+			   h->rmx_rx.fifo_ctrl[1], dsi_read(h, REG_DSI_TEST_PATTERN_GEN_CTRL));
 		seq_printf(m, "RMX1931 PANEL_RX phase=held-end cmd=%02x tx_seen=%u tx_header=%4phN clear_seen=%u before_ctrl=%08x before_data=%08x,%08x,%08x,%08x cleared_ctrl=%08x rx_seen=%u rx_ctrl=%08x count=%u rx_data=%08x,%08x,%08x,%08x parsed_header=%4phN check=%u policy=one-byte-dcs-count4-no-ecc-check\n",
 			command, h->rmx_rx.tx_seen, h->rmx_rx.tx_header,
 			h->rmx_rx.clear_seen, before_ctrl,
@@ -570,10 +577,45 @@ unlock_dev:
 }
 
 /* Passive held-state read: no runtime resume or link-clock enable. */
+/* Process context only. Never resume the controller or sleep with its lock. */
+void msm_dsi_rmx1931_window(struct msm_dsi *dsi, struct seq_file *m)
+{
+	struct msm_dsi_host *h;
+	unsigned int i;
+
+	if (!dsi || !dsi->host)
+		return;
+	h = container_of(dsi->host, struct msm_dsi_host, base);
+	if (!h->sofef03f_m || h->id != 0)
+		return;
+
+	for (i = 0; i < 600; i++) {
+		u32 status = 0, fifo = 0;
+		bool valid = false;
+		u64 ns;
+
+		if (mutex_trylock(&h->dev_mutex)) {
+			if (h->power_on && pm_runtime_get_if_active(&h->pdev->dev) > 0) {
+				ns = ktime_get_ns();
+				status = dsi_read(h, REG_DSI_STATUS0);
+				fifo = dsi_read(h, REG_DSI_FIFO_STATUS);
+				valid = true;
+				pm_runtime_put_noidle(&h->pdev->dev);
+			}
+			mutex_unlock(&h->dev_mutex);
+		}
+		if (!valid)
+			ns = ktime_get_ns();
+		seq_printf(m, "RMX1931 DSI_WINDOW n=%u ns=%llu valid=%u status=%08x fifo=%08x\n",
+			   i, ns, valid, status, fifo);
+		usleep_range(1000, 1200);
+	}
+}
+
 void msm_dsi_rmx1931_frame_show(struct msm_dsi *dsi, struct seq_file *m)
 {
  static const u32 offsets[] = { 0x4, 0x8, 0x10, 0x3c, 0x54, 0x58, 0x5c,
-  0x60, 0x64, 0xa4, 0xa8, 0xac, 0x10c, 0x1b4, 0x29c, 0x2a4, 0x2a8 };
+  0x60, 0x64, 0x80, 0xa4, 0xa8, 0xac, 0xc8, 0x10c, 0x1b4, 0x29c, 0x2a4, 0x2a8 };
  struct msm_dsi_host *h;
  struct drm_dsc_picture_parameter_set pps;
  unsigned int i;
@@ -590,6 +632,7 @@ void msm_dsi_rmx1931_frame_show(struct msm_dsi *dsi, struct seq_file *m)
  errors = h->rmx_errors;
  spin_unlock_irqrestore(&h->intr_lock, flags);
  seq_printf(m, "RMX1931 DSI_ERROR_COUNTS id=%d ns=%llu worker_count=%llu last_worker_ns=%llu last_error=%08x underflow_worker_count=%llu reset_count=%llu last_reset_ns=%llu reset_scope=all-sw-reset-entries-not-completion\n", h->id, ktime_get_ns(), errors.worker_count, errors.last_worker_ns, errors.last_error, errors.underflow_worker_count, errors.reset_count, errors.last_reset_ns);
+ seq_printf(m, "RMX1931 FIFO_PULSES id=%d completed_tx=%d\n", h->id, atomic_read(&h->rmx_fifo_pulses));
  seq_printf(m, "RMX1931 CTL_KICK_COUNTS id=%d seen=%u captured=%u limit=16 scope=ctl-start-not-panel-ack\n", h->id, count, min(count, 16U));
  for (i = 0; i < min(count, 16U); i++)
   seq_printf(m, "RMX1931 CTL_KICK id=%d kick=%u ns=%llu status=%08x fifo=%08x intr=%08x phase=after-start\n", h->id, i + 1, kicks[i].ns, kicks[i].status, kicks[i].fifo, kicks[i].intr);
@@ -1291,7 +1334,13 @@ static void dsi_ctrl_enable(struct msm_dsi_host *msm_host,
 	data = 0;
 	/* Always assume dedicated TE pin */
 	data |= DSI_TRIG_CTRL_TE;
-	data |= DSI_TRIG_CTRL_MDP_TRIGGER(TRIGGER_NONE);
+	/* RMX1931 vendor command mode selects SW for both trigger fields.
+	 * Keep the 6G DMA idle guard below; it is independent of MDP selection.
+	 */
+	if (msm_host->sofef03f_m && !(flags & MIPI_DSI_MODE_VIDEO))
+		data |= DSI_TRIG_CTRL_MDP_TRIGGER(TRIGGER_SW);
+	else
+		data |= DSI_TRIG_CTRL_MDP_TRIGGER(TRIGGER_NONE);
 	data |= DSI_TRIG_CTRL_DMA_TRIGGER(TRIGGER_SW);
 	data |= DSI_TRIG_CTRL_STREAM(msm_host->channel);
 	if ((cfg_hnd->major == MSM_DSI_VER_MAJOR_6G) &&
@@ -1883,6 +1932,70 @@ int dsi_dma_base_get_v2(struct msm_dsi_host *msm_host, uint64_t *dma_base)
 	return 0;
 }
 
+/* Downstream DSI_TPG_DMA_FIFO_RESET is at physical offset 0x1ec;
+ * the SM8150 6G controller base already includes the four-byte shift.
+ */
+#define RMX1931_TPG_DMA_FIFO_RESET 0x1e8
+
+static void rmx1931_finish_cmd_dma(struct msm_dsi_host *h)
+{
+	if (!h->sofef03f_m || (h->mode_flags & MIPI_DSI_MODE_VIDEO) ||
+	    h->ctrl_size < RMX1931_TPG_DMA_FIFO_RESET + sizeof(u32))
+		return;
+
+	/* Match dsi_ctrl_hw_cmn_reset_cmd_fifo, including memory fetches. */
+	dsi_write(h, REG_DSI_TEST_PATTERN_GEN_CTRL, 0);
+	dsi_write(h, RMX1931_TPG_DMA_FIFO_RESET, 1);
+	udelay(1);
+	dsi_write(h, RMX1931_TPG_DMA_FIFO_RESET, 0);
+	atomic_inc(&h->rmx_fifo_pulses);
+}
+
+/* Vendor DSI_TEST_PATTERN_GEN_CMD_DMA_INIT_VAL: physical 0x17c. */
+#define RMX1931_CMD_FIFO_DATA 0x178
+
+/* Only the held-end max-return and DCS read pair, never panel writes. */
+static int rmx1931_fifo_read_request(struct msm_dsi_host *h, int len)
+{
+	unsigned int n = h->rmx_rx.fifo_sent;
+	u32 word, ctrl;
+	unsigned long done;
+
+	if (!h->sofef03f_m || h->id || (h->mode_flags & MIPI_DSI_MODE_VIDEO) ||
+	    h->ctrl_size < RMX1931_TPG_DMA_FIFO_RESET + sizeof(u32) ||
+	    len != 4 || n > 1 || (n && !h->rmx_rx.tx_seen))
+		return -EINVAL;
+
+	if (dsi_read(h, REG_DSI_TEST_PATTERN_GEN_CTRL))
+		return -EBUSY;
+
+	/* Same embedded short headers as DMA, VC from the attached panel. */
+	word = n ? (0xa0000000 | (MIPI_DSI_DCS_READ << 16) |
+		    h->rmx_rx.tx_header[0]) :
+		   (0x80000001 | (MIPI_DSI_SET_MAXIMUM_RETURN_PACKET_SIZE << 16));
+	word |= (u32)h->channel << 22;
+	ctrl = DSI_TEST_PATTERN_GEN_CTRL_CMD_DMA_PATTERN_SEL(CMD_DMA_CUSTOM_PATTERN_DMA_FIFO) |
+	       DSI_TEST_PATTERN_GEN_CTRL_TPG_DMA_FIFO_MODE |
+	       DSI_TEST_PATTERN_GEN_CTRL_CMD_DMA_TPG_EN;
+	reinit_completion(&h->dma_comp);
+	dsi_write(h, REG_DSI_TEST_PATTERN_GEN_CTRL, ctrl);
+	h->rmx_rx.fifo_ctrl[n] = dsi_read(h, REG_DSI_TEST_PATTERN_GEN_CTRL);
+	if (h->rmx_rx.fifo_ctrl[n] != ctrl) {
+		rmx1931_finish_cmd_dma(h);
+		return -EIO;
+	}
+	dsi_write(h, RMX1931_CMD_FIFO_DATA, word);
+	dsi_write(h, RMX1931_CMD_FIFO_DATA, 0); /* pad odd DWORD count */
+	dsi_write(h, REG_DSI_DMA_LEN, len);
+	wmb();
+	h->rmx_rx.fifo_words[n] = word;
+	h->rmx_rx.fifo_sent++;
+	dsi_write(h, REG_DSI_TRIG_DMA, 1);
+	done = wait_for_completion_timeout(&h->dma_comp, msecs_to_jiffies(200));
+	rmx1931_finish_cmd_dma(h);
+	return done ? len : -ETIMEDOUT;
+}
+
 static int dsi_cmd_dma_tx(struct msm_dsi_host *msm_host, int len)
 {
 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
@@ -1891,6 +2004,9 @@ static int dsi_cmd_dma_tx(struct msm_dsi_host *msm_host, int len)
 	bool triggered;
 	unsigned long flags;
 	u32 irq_status = 0, irq_count = 0;
+
+	if (msm_host->rmx_rx.active)
+		return rmx1931_fifo_read_request(msm_host, len);
 
 	ret = cfg_hnd->ops->dma_base_get(msm_host, &dma_base);
 	if (ret) {
@@ -1999,6 +2115,7 @@ static int dsi_cmd_dma_tx(struct msm_dsi_host *msm_host, int len)
 			}
 			ret = -ETIMEDOUT;
 		} else {
+			rmx1931_finish_cmd_dma(msm_host);
 			ret = len;
 		}
 	} else {

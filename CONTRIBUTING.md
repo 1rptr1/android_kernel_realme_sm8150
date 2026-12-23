@@ -620,3 +620,11 @@ verified. Candidate boot: a8000dc95984cde79a180c3f54db0a23aba06b0378ab9400e1b047
 No device commands or flashing were performed during this implementation.
 Last verified installation remains original Android 14; recovery still uses
 normal display shutdown and userspace timeout cannot guarantee cancellation.
+
+## Display handoff — 2026-12-23
+
+**No successful four-band display yet.** Android 14 restored, boot and
+DTBO hashes verified, boot completed. Start with the [decision record](tools/rmx1931/review/display-plan.md)
+and [archived runs](tools/rmx1931/review/runs-20261223/README.md).
+The current tree is a diagnostic candidate, not a production display fix.
+Use the saved evidence before scheduling further hardware work.

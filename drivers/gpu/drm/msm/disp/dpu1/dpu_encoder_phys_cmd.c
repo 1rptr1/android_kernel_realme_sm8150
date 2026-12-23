@@ -119,6 +119,7 @@ static void dpu_encoder_phys_cmd_te_rd_ptr_irq(void *arg)
 	struct dpu_encoder_phys_cmd *cmd_enc;
 
 	DPU_ATRACE_BEGIN("rd_ptr_irq");
+	rmx1931_frame_event(3, phys_enc->hw_intf->idx);
 	cmd_enc = to_dpu_encoder_phys_cmd(phys_enc);
 
 	dpu_encoder_vblank_callback(phys_enc->parent, phys_enc);
@@ -133,6 +134,7 @@ static void dpu_encoder_phys_cmd_ctl_start_irq(void *arg)
 	struct dpu_encoder_phys *phys_enc = arg;
 
 	DPU_ATRACE_BEGIN("ctl_start_irq");
+	rmx1931_frame_event(4, phys_enc->hw_ctl->idx);
 
 	atomic_add_unless(&phys_enc->pending_ctlstart_cnt, -1, 0);
 

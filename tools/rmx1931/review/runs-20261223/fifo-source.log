@@ -1,0 +1,130 @@
+make[1]: Entering directory 'WORKSPACE/kernel-out/android17-display'
+  GEN     Makefile
+#
+# configuration written to .config
+#
+make[1]: Leaving directory 'WORKSPACE/kernel-out/android17-display'
+Using WORKSPACE/kernel-out/android17-display/.config as base
+Merging arch/arm64/configs/rmx1931_touch.fragment
+Merging arch/arm64/configs/rmx1931_storage.fragment
+Merging arch/arm64/configs/rmx1931_platform.fragment
+Merging tools/rmx1931/display.fragment
+#
+# merged configuration written to WORKSPACE/kernel-out/android17-display/.config (needs make)
+#
+make[1]: Entering directory 'WORKSPACE/kernel-out/android17-display'
+  GEN     Makefile
+#
+# configuration written to .config
+#
+make[1]: Leaving directory 'WORKSPACE/kernel-out/android17-display'
+make[1]: Entering directory 'WORKSPACE/kernel-out/android17-display'
+  SYNC    include/config/auto.conf
+  GEN     Makefile
+  GEN     Makefile
+  CALL    WORKSPACE/android_kernel_common_android17_6.18/scripts/checksyscalls.sh
+  CC      drivers/gpu/drm/msm/dsi/dsi_host.o
+  AR      drivers/gpu/drm/msm/built-in.a
+make[1]: Leaving directory 'WORKSPACE/kernel-out/android17-display'
+ufs-stock-0.dtb 60 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+ufs-stock-1.dtb 60 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+ufs-stock-0.dtb 90 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+ufs-stock-1.dtb 90 Hz, 51 on packets, 1 packet per line, DCS word count 1081
+MSM packet helper and one-slice fallback cases passed.
+Stock command sequences and all 128 DSC PPS bytes verified.
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+600+0 records in
+600+0 records out
+PASS: pattern, held brightness, invalid framebuffer and backlight failures
+PASS: DSI error-worker replay retention
+PASS: diagnostic DCS clear/count/channel/type validation
+make[1]: Entering directory 'WORKSPACE/kernel-out/android17-display'
+  GEN     Makefile
+  CALL    WORKSPACE/android_kernel_common_android17_6.18/scripts/checksyscalls.sh
+make[1]: Leaving directory 'WORKSPACE/kernel-out/android17-display'
+make[1]: Entering directory 'WORKSPACE/kernel-out/android17-display'
+  GEN     Makefile
+  CALL    WORKSPACE/android_kernel_common_android17_6.18/scripts/checksyscalls.sh
+  AR      drivers/gpu/drm/built-in.a
+  AR      drivers/gpu/built-in.a
+  AR      drivers/built-in.a
+  AR      built-in.a
+  AR      vmlinux.a
+  LD      vmlinux.o
+  GEN     .vmlinux.objs
+  MODPOST Module.symvers
+  UPD     include/generated/utsversion.h
+  CC      init/version-timestamp.o
+  KSYMS   .tmp_vmlinux0.kallsyms.S
+  AS      .tmp_vmlinux0.kallsyms.o
+  LD      .tmp_vmlinux1
+  NM      .tmp_vmlinux1.syms
+  KSYMS   .tmp_vmlinux1.kallsyms.S
+  AS      .tmp_vmlinux1.kallsyms.o
+  LD      .tmp_vmlinux2
+  NM      .tmp_vmlinux2.syms
+  KSYMS   .tmp_vmlinux2.kallsyms.S
+  AS      .tmp_vmlinux2.kallsyms.o
+  LD      vmlinux.unstripped
+  NM      System.map
+  SORTTAB vmlinux.unstripped
+make[4]: Nothing to be done for 'vmlinux.unstripped'.
+  OBJCOPY vmlinux
+  GEN     modules.builtin.modinfo
+  GEN     modules.builtin
+  OBJCOPY arch/arm64/boot/Image
+  GZIP    arch/arm64/boot/Image.gz
+make[1]: Leaving directory 'WORKSPACE/kernel-out/android17-display'
+WORKSPACE/kernel-out/rmx1931-6.18-diagnostic/f70aa37653ca
+ee2dba515c88a634d4de2f99424d631f3821e3f5beddda71b343f0d2c41f161d  RMX1931-RESTORE-4.14.zip
+acd093b9edd3317550b15c0b08aa177012d16c6b5aa9283d316f1b09c8e0a082  RMX1931-DIAG-6.18.zip
+f70aa37653ca51dcefafd1ede6ee1c27d54fa70d635d8c76d3302029c9f208e0  boot-diagnostic.img
+0055e0ef4e834ba9e8185d27113c44333c4157fe91567003961c3aabab763bf3  initramfs.cpio.gz
+4f608584694c990f60741082992898bc713988003e9dc6b50362ba2bca566f6b  Image.gz
+760de4f002dcf758057d4c242a55498948194eca5d722434a6001c510928ea91  rmx1931-board.dtb
+6d3fd3b21d696b4ff458e80f42df0b4d6c8da2f71054e904977af43408777154  config

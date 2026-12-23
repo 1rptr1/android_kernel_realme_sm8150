@@ -296,6 +296,9 @@ static int sofef_probe(struct mipi_dsi_device *dsi)
 	dsi->format = MIPI_DSI_FMT_RGB888;
 	/* The stock SOFEF03F-M profile does not force the clock lane to HS. */
 	dsi->mode_flags = MIPI_DSI_CLOCK_NON_CONTINUOUS;
+	/* Stock RMX1931 leaves DSI_EOT_PACKET_CTRL.TX_EOT_APPEND clear. */
+	if (of_machine_is_compatible("realme,rmx1931"))
+		dsi->mode_flags |= MIPI_DSI_MODE_NO_EOT_PACKET;
 	mipi_dsi_set_drvdata(dsi, ctx);
 	ctx->bl = devm_backlight_device_register(dev, "rmx1931-panel", dev, ctx,
 						 &sofef_bl_ops, &props);
