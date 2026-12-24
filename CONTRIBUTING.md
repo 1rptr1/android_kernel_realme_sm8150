@@ -623,8 +623,68 @@ normal display shutdown and userspace timeout cannot guarantee cancellation.
 
 ## Display handoff — 2026-12-23
 
-**No successful four-band display yet.** Android 14 restored, boot and
+**As of December 23, no successful four-band display yet.** Android 14 restored, boot and
 DTBO hashes verified, boot completed. Start with the [decision record](tools/rmx1931/review/display-plan.md)
 and [archived runs](tools/rmx1931/review/runs-20261223/README.md).
 The current tree is a diagnostic candidate, not a production display fix.
 Use the saved evidence before scheduling further hardware work.
+
+## Display handoff — 2026-12-24
+
+**Boot4 and Boot6 showed all four bands; Boot5 stayed black after the logo.**
+The unchanged diagnostic can display the pattern, but does not do so reliably.
+This is a diagnostic framebuffer test, not an Android boot or a production fix.
+
+**Batch closed:** paired restore verified original boot
+`b45b14513630aa86f1414a89e5e229f2259df5e60567a630275a667a9f0091de`
+and stock DTBO. Android 14 boot completed on 4.14.348-openela-perf+.
+During the batch, diagnostic boot and stock DTBO
+matched before and after the three runs; no reflash between them.
+
+- Boot SHA-256: `f70aa37653ca51dcefafd1ede6ee1c27d54fa70d635d8c76d3302029c9f208e0`
+- DTBO SHA-256: `76f06719e642a4f2a3ecb7abe9b038fa358fb8ac10b5c116b4d93ddca256564a`
+
+### Film labels and matching captures
+
+Classified from video before comparing logs. Times are seconds from each
+clip's start, not kernel uptime. Films remain local. The three compressed
+logs are archived alongside run1. Capture numbers differ from film numbers.
+
+| Boot | Visual outcome | Serial capture | CTL starts before → after redraw (increase) |
+| --- | --- | --- | --- |
+| [Boot4](../test_boot4.mp4) | D — line over logo at 31.5, black by 32, four bands visible by 46.60 through 121, black by 122.25 | [run3](tools/rmx1931/review/runs-20261223/capture-f70aa37653ca/run3.log.gz) | 15 → 32 (+17) |
+| [Boot5](../test_boot5.mp4) | B — logo at 4.93, black by 5.01, no bands seen, reboot logo by 98 | [run4](tools/rmx1931/review/runs-20261223/capture-f70aa37653ca/run4.log.gz) | 17 → 31 (+14) |
+| [Boot6](../test_boot6.mp4) | D — line over logo at 7, black at 7.5, bright notch-edge strip by 9.1, four bands by 21.82 through 97, black by 98 | [run5](tools/rmx1931/review/runs-20261223/capture-f70aa37653ca/run5.log.gz) | 18 → 35 (+17) |
+
+Batch tally: A 0, B 1, C 0, D 2. Two complete patterns in three trials
+is an observation, not a reliability estimate. Two separate same-image
+boots outside this batch were [December 23 run1](tools/rmx1931/review/runs-20261223/capture-f70aa37653ca/run1.log.gz)
+(A, persistent logo and strip) and [Boot3](../test_boot3.mp4) (C, one broad
+band and later notch-edge corruption; [run2](../kernel-out/capture-f70aa37653ca/run2.log)
+contains USB snapshots only). Boot1–2 used the older UFS-only kernel and
+are not controls for this display image.
+
+### Interpretation and next comparison
+
+- Both D runs added 17 controller starts versus 14 in B. These are differences
+  between sampled totals, not confirmed frame completions or panel acknowledgements.
+  Only the first 16 starts retain per-kick samples. Do not infer a threshold.
+- All three runs sampled a 200 MHz MDP clock. This does not establish the clock
+  at the first kick. Held-end commands 0x0C, 0x05, 0x0F and 0x0E each returned
+  0x9C, then 0x0A failed with -71 in all three. Treat the reads as inconclusive.
+- Delayed pattern onset is consistent with the redraw, but the films lack a
+  verified host-clock alignment. Replay receipt time is not kernel event time.
+- Run `python3 tools/rmx1931/review/index-runs.py --archived` from the kernel
+  root. First observed redraw IRQs were at 15.107, 15.165 and 15.168 s.
+  All three showed DSI busy samples in every observed CTL-to-PP interval.
+  Boot6 has 14 such intervals in the trace despite 17 additional starts.
+  Compare FIFO, kick timing and routing separately; these are not payload traces.
+- The line-to-pattern gaps (~15.1 and ~14.8 s) suggest the redraw, not proof.
+  Logo observation is not a kernel time origin. Display-on revealing earlier
+  writes remains possible. Park shade reversal. Local candidate 804804c16290
+  (not flashed) requests brightness 128, waits one second, then draws, keeping
+  the redraw. Early full bands would favor display readiness; redraw-only
+  success would favor a second series. Repeat trials; neither proves causation.
+- For further captures, identify the current USB port from the recovery
+  serial before reboot; a stale diagnostic entry was visible on another port.
+  Follow the [batch and paired restore procedure](tools/rmx1931/README.md#consecutive-display-diagnostics-in-twrp).
