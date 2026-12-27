@@ -15,10 +15,13 @@ import zlib
 HERE = Path(__file__).resolve().parent
 WORKSPACE = HERE.parents[2]
 OUT = WORKSPACE / "kernel-out"
-BACKUP = OUT / "rmx1931_reference/preflash-2026-12-14"
-DEST = OUT / "rmx1931-6.18-diagnostic"
-ORIGINAL = "b45b14513630aa86f1414a89e5e229f2259df5e60567a630275a667a9f0091de"
-DTBO = "76f06719e642a4f2a3ecb7abe9b038fa358fb8ac10b5c116b4d93ddca256564a"
+TEMPLATE = OUT / "rmx1931_reference/crdroid-2026-12-24/boot.img"
+BACKUP = OUT / "rmx1931_reference/crdroid-magisk-2026-12-27"
+DEST = OUT / "rmx1931-6.18-diagnostic/magisk-1c86cd5d3b35"
+ORIGINAL = "1c86cd5d3b35482f11d41cf37c376a7abffdc50f91c8239e95b7b9168df17582"
+TEMPLATE_SHA256 = "dd79e7f26e0770963636989c0cdc3d5897812392d0ea8b9e5b98a6cc845e305d"
+DTBO = "448037b45ba23a596062c14f3d1a6137097a594dcc7c44ccfc35c3a0681ce6cd"
+BASE_DTB = "bb19e1c56a4a96ab49c7b4c5b14524bdbc17c867e8200e7d9a339813cde08e3b"
 BUSYBOX = "66436dc1e97d22886ed2d35bd69a9cb82bb0fdba4e4267c5184cee1d39a2f5f4"
 PAGE = 4096
 
@@ -89,7 +92,7 @@ def make_boot(original, kernel, initrd, extra_cmdline=b""):
     member = zlib.decompressobj(31)
     member.decompress(original[PAGE:PAGE+size])
     base = member.unused_data
-    require(member.eof and base == (OUT / "rmx1931_reference/stock-base-from-boot.dtb").read_bytes(),
+    require(member.eof and digest(base) == BASE_DTB,
             "Vendor base DTB mismatch")
     kernel += base
     struct.pack_into("<I", header, 8, len(kernel))
@@ -188,7 +191,10 @@ def main():
         helper = Path(tmp) / "recovery"
         build_helper(helper)
         initrd = ramdisk(build, display, helper, args.probe)
-    image = make_boot(original, kernel, initrd)
+    # Keep the diagnostic independent of Magisk; restore the rooted bytes verbatim.
+    template = TEMPLATE.read_bytes()
+    require(digest(template) == TEMPLATE_SHA256, "Unexpected crDroid template")
+    image = make_boot(template, kernel, initrd)
     folder = DEST / digest(image)[:12]
     require(not folder.exists(), f"Keep existing pair intact: {folder}")
     folder.mkdir(parents=True)
@@ -198,7 +204,7 @@ def main():
     (folder / "boot-diagnostic.img").write_bytes(image)
     (folder / "config").write_bytes((build / ".config").read_bytes())
     sums = [
-        package(folder, "RMX1931-RESTORE-4.14.zip", "Restore original RMX1931 boot",
+        package(folder, "RMX1931-RESTORE-4.14.zip", "Restore Magisk-rooted RMX1931 boot",
                 "Reboot System for Android 14.", digest(image), original),
         package(folder, "RMX1931-DIAG-6.18.zip", "RMX1931 Linux 6.18 diagnostic only",
                 "Automatic TWRP return after 90 seconds. Restore 4.14 before rebooting System.",

@@ -25,11 +25,13 @@ with tempfile.TemporaryDirectory() as temp:
                             bits_per_pixel="32", stride="4352").items():
         (root / name).write_text(value + "\n")
     script = script.replace("draw_bands() {", "draw_bands() {\n echo draw >>" + str(root / "events"))
+    script = script.replace('if ! echo 128', f'echo light >>{root / "events"}\nif ! echo 128')
+    script = script.replace("\n: 14\n", f'\necho wait14 >>{root / "events"}\n')
     script = script.replace("frame_snapshot sent", "echo sent >>" + str(root / "events") + "\nframe_snapshot sent")
     fb.touch()
     light.touch()
     subprocess.run(["busybox", "ash"], input=script, text=True, check=True)
-    assert (root / "events").read_text().splitlines() == ["draw", "sent", "draw"]
+    assert (root / "events").read_text().splitlines() == ["light", "wait14", "draw", "sent"]
     for phase in ("prewrite", "postwrite", "sent", "held"):
         snapshot = (root / f"frame-{phase}").read_text()
         assert f"FRAME_BEGIN phase={phase}" in snapshot
@@ -60,7 +62,9 @@ with tempfile.TemporaryDirectory() as temp:
         log = f"RMX1931 backlight level=128 failure={reason}"
         failed = script.replace('echo 128 >"$light"', "false").replace(
             "$bb dmesg", f"echo '{log}'")
+        fb.write_bytes(b"untouched")
         assert subprocess.run(["busybox", "ash"], input=failed, text=True).returncode == 1
+        assert fb.read_bytes() == b"untouched"
         assert status.read_text().startswith(f"light:{reason}:unseen name=msm-kmsdrmfb ")
 print("PASS: pattern, held brightness, invalid framebuffer and backlight failures")
 start = source.index("$bb awk '\n") + len("$bb awk '")

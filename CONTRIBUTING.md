@@ -1,3 +1,5 @@
+**Current restore baseline: [Magisk-rooted crDroid](#magisk-restore-baseline).** Earlier pairs are historical only.
+
 The contract and the table are in good shape, and the separation of passive samples from the one end-of-hold intervention is what I asked for. I can't approve the image yet, because I haven't seen the diff. The patch files are outside the repo, and my check is specifically whether the passive paths contain any writes. Please paste the incremental diff, rmx1931-diagnostic-review.patch, or commit it to the branch. The package notes and the build log would help as well.
 
 What I like
@@ -681,10 +683,95 @@ are not controls for this display image.
   Compare FIFO, kick timing and routing separately; these are not payload traces.
 - The line-to-pattern gaps (~15.1 and ~14.8 s) suggest the redraw, not proof.
   Logo observation is not a kernel time origin. Display-on revealing earlier
-  writes remains possible. Park shade reversal. Local candidate 804804c16290
-  (not flashed) requests brightness 128, waits one second, then draws, keeping
+  writes remains possible. Park shade reversal. Boot7 image 804804c16290
+  requests brightness 128, waits one second, then draws, keeping
   the redraw. Early full bands would favor display readiness; redraw-only
   success would favor a second series. Repeat trials; neither proves causation.
 - For further captures, identify the current USB port from the recovery
   serial before reboot; a stale diagnostic entry was visible on another port.
   Follow the [batch and paired restore procedure](tools/rmx1931/README.md#consecutive-display-diagnostics-in-twrp).
+
+## Boot7 — brightness first, 2026-12-24
+
+**State D, delayed full pattern.** The kernel, DTB and configuration matched
+f70aa37653ca. Only the display script changed the order of brightness and
+the first pattern write; the delayed redraw remained enabled.
+
+- [Local film](../test_boot7.mp4): line over logo at 26.43 s, black by
+  27.50 s, four bands by 41.65 s and still visible at 116 s. Black by 117 s.
+- [Local trace](../kernel-out/capture-804804c16290/run1.log): all four
+  snapshot phases complete. CTL starts rose from 2 before the pattern to
+  17 after it and 29 at hold. IRQs 3 and 18 occurred at kernel times
+  3.150 and 15.281 s. The 12 additional starts are not panel acknowledgements.
+- Brightness first did not eliminate the ~15.2 s line-to-pattern delay.
+  This is consistent with redraw helping, but the line is not a confirmed
+  first-write marker and the film and kernel clocks are not synchronized.
+  A successful hold did not require 17 additional starts.
+
+**Restore:** TWRP verified diagnostic boot
+`804804c16290247d2bdcee0b7f2c3200f392876084fdf51536afcc879fe5cdf4`
+before the paired 4.14 restore. Readback matched the original Android 14
+boot and stock DTBO hashes listed above. The user restarted the phone
+manually and reported TWRP.
+
+**Subsequent recovery check supersedes the initial readback.** Two reads
+and saved local copies agree on a different pair:
+
+- Boot: `dd79e7f26e0770963636989c0cdc3d5897812392d0ea8b9e5b98a6cc845e305d`
+- DTBO: `448037b45ba23a596062c14f3d1a6137097a594dcc7c44ccfc35c3a0681ce6cd`
+
+**Resolved: manual crDroid reflash.** The user reflashed crDroid because
+Wi-Fi would not wake with the previous kernel. Both new hashes match the
+boot and DTBO images in crDroidAndroid-14.0-20250113-samurai-v10.11.zip.
+The device has unsuffixed partitions and an empty slot suffix. Both kernels
+report 4.14.348-openela-perf+ but are different builds.
+
+Verified fresh partition copies in the local
+[crDroid baseline](../kernel-out/rmx1931_reference/crdroid-2026-12-24/).
+Android 14 reached sys.boot_completed=1. Wi-Fi reported enabled; wake
+after suspend was not tested. Preserve this pair. The old restore ZIPs
+target the earlier baseline; do not reuse them for this installation.
+The appended vendor DTB also differs.
+
+### Boot8 — delayed single draw (December 24)
+
+[Local package pair](../kernel-out/rmx1931-6.18-diagnostic/88da9df4b712/)
+uses the verified crDroid baseline above. Both ZIP payloads and installer
+hash checks were verified; both DTBO entries applied independently to the
+packaged vendor base DTB offline. This was the pre-test check.
+
+Brightness 128 → wait 14 s → sample DSI around one four-band pattern write
+→ hold 50 s → panel read. No redraw. The wait starts after brightness,
+not at kernel entry. The kernel, embedded board and config match Boot7;
+the vendor base and DTBO changed, so Boot7 is not a matched control.
+If full bands appear, a second pattern write was unnecessary on that run.
+To isolate settling time, compare repeated trials against a short-delay
+single draw on this same baseline. Keep film labels independent of serial.
+
+**Boot8: B (black)** in sampled frames of local test_boot8.mp4. The clip
+starts dark. The monitor is reflected in the glass, not a readable terminal
+time reference. No bands or first-line timing could be established.
+The [serial capture](tools/rmx1931/review/runs-20261224/capture-88da9df4b712/run1.log.gz)
+is filed under 88da9df4b712 (fixed 14 s, no randomized arms). It ends at
+t=88.87 s; this alone does not confirm the timed TWRP return or restore.
+
+**Boot9: unverified.** No separate capture or film found. Sequence, image,
+delay arm, visual result and return time are unknown. Do not count as a trial.
+
+## Magisk restore baseline
+
+2026-12-27: The owner installed Magisk and reflashed boot. Use the
+[new local backup](../kernel-out/rmx1931_reference/crdroid-magisk-2026-12-27/)
+for all future restores. Both files matched live TWRP partition SHA-256
+reads before and after backup:
+
+- boot.img: `1c86cd5d3b35482f11d41cf37c376a7abffdc50f91c8239e95b7b9168df17582`
+- dtbo.img: `448037b45ba23a596062c14f3d1a6137097a594dcc7c44ccfc35c3a0681ce6cd`
+
+Keep the December 24 unpatched boot only as a diagnostic build template.
+Do not use the Boot8 restore ZIP: it would remove Magisk. Use only the
+restore ZIP from the same magisk-1c86cd5d3b35 output directory and image
+subfolder as the installed diagnostic. The installer checks DTBO but writes
+only boot. Verify both hashes above in TWRP after restore, then confirm
+Android startup and root. The new [display pair](../kernel-out/rmx1931-6.18-diagnostic/magisk-1c86cd5d3b35/e9801763e9f8/)
+was checked offline only; no flash or reboot during backup.

@@ -116,8 +116,11 @@ check the actual device and partitions before proceeding.
 
 Run `bash tools/rmx1931/build.sh` from the kernel checkout. The workspace
 must contain the LLVM 17 toolchain, the original installer BusyBox and the
-preflash-2026-12-14 backups. New output pairs are under
-`../kernel-out/rmx1931-6.18-diagnostic/<boot-hash-prefix>/`.
+verified Magisk boot and unchanged DTBO backups in
+`../kernel-out/rmx1931_reference/crdroid-magisk-2026-12-27/`. Keep the unpatched
+`../kernel-out/rmx1931_reference/crdroid-2026-12-24/boot.img` as the diagnostic
+template only. New output pairs are under
+`../kernel-out/rmx1931-6.18-diagnostic/magisk-1c86cd5d3b35/<boot-hash-prefix>/`.
 The release contains a project-specific arm64 FDT fixup and a diagnostic
 ramdisk. Keep the stock base DTB appended for vendor overlay processing.
 The embedded tree is used only after the fixup succeeds. If the console
@@ -131,8 +134,10 @@ the same hash-named folder. Keep them paired. The board file in that
 folder is named rmx1931-board.dtb for compatibility and contains the
 display tree. The diagnostic does not load modules from storage.
 
-Watch for four horizontal grey bands, darkest at the top, for at least
-60 seconds. Record any flicker, corruption or blanking. Brightness is held
+Film from before reboot through recovery. The single-draw test waits 14 seconds
+after brightness, then writes four horizontal grey bands, darkest at the top,
+once. The DSI window covers this write, not a redraw. The hold before the
+panel read is 50 seconds. Record any flicker, corruption or blanking. Brightness is held
 at 128 out of 1023 so a blank panel is not caused by the test itself. USB
 reports `panel=sent` when the framebuffer write and brightness request
 returned success; live serial also reports framebuffer name, size, bits,
@@ -163,8 +168,8 @@ verified pair, run python3 tools/rmx1931/transition.py CURRENT_ID TARGET_ID
 using the two 12-character package folder names. Transfer the FROM…TO ZIP
 and target restore ZIP, verify their SHA-256s on the phone, install only
 the transition and verify the full target boot hash before rebooting.
-The ordinary installer still requires the original boot. TWRP RAM is lost
+The ordinary installer still requires the Magisk boot. TWRP RAM is lost
 on reboot; keep both restore packages on the host. If the hash is unexpected
 or recovery fails, stop the batch and recover rather than force a transition.
 At batch end install the restore paired with the currently installed image
-once; verify original boot and DTBO and Android boot completion.
+once; verify Magisk boot and DTBO and Android boot completion.

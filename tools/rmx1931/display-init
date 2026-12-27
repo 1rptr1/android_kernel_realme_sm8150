@@ -79,9 +79,6 @@ draw_bands() {
 		$bb dd if=/dev/zero bs="$pitch" count=600 | $bb tr '\000' "$shade" || fail write
 	done
 } > /dev/fb0
-draw_bands || fail write
-frame_snapshot postwrite
-$bb sleep 1
 if ! echo 128 >"$light"; then
 	reason=$($bb dmesg | $bb awk '
 		/DSI DMA timeout diag=/ {
@@ -116,20 +113,18 @@ if ! echo 128 >"$light"; then
 		}')
 	fail "light:${reason:-unknown} name=$name size=${width}x${height} bits=$bits pitch=$pitch requested=128"
 fi
-frame_snapshot sent
-status "sent name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"
-# Keep the pattern and backlight active.  The previous forced dim made a blank
-# panel indistinguishable from a failed DSI link during the visual check.
-# Keep the sent snapshot as the pre-redraw control. Re-submit all rows
-# after display-on, without changing pixel values or panel commands.
-$bb sleep 10
+# Sample the only pattern write after allowing the display to settle.
+$bb sleep 14
 for f in /sys/kernel/debug/dri/*/debug/rmx1931_window; do
  [ -r "$f" ] || continue
  $bb cat "$f" >/dev/frame-window &
  $bb usleep 30000
  break
 done
-draw_bands || fail redraw
+draw_bands || fail write
+frame_snapshot postwrite
+frame_snapshot sent
+status "sent name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"
 $bb sleep 50
 frame_snapshot held
 status "held name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"
