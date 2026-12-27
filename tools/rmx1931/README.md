@@ -134,14 +134,14 @@ the same hash-named folder. Keep them paired. The board file in that
 folder is named rmx1931-board.dtb for compatibility and contains the
 display tree. The diagnostic does not load modules from storage.
 
-Film from before reboot through recovery. The single-draw test waits 14 seconds
-after brightness, then writes four horizontal grey bands, darkest at the top,
+Film from before reboot through recovery. The low bit of the kernel boot UUID selects S (even, no wait) or L
+(odd, wait 14 seconds) after brightness. Both arms write four horizontal grey bands, darkest at the top,
 once. The DSI window covers this write, not a redraw. The hold before the
 panel read is 50 seconds. Record any flicker, corruption or blanking. Brightness is held
 at 128 out of 1023 so a blank panel is not caused by the test itself. USB
 reports `panel=sent` when the framebuffer write and brightness request
 returned success; live serial also reports framebuffer name, size, bits,
-stride and brightness. Only visual inspection confirms the panel showed the
+stride, brightness, arm, delay_s and draw_start_s/draw_end_s (kernel uptime). Only visual inspection confirms the panel showed the
 image. The USB configuration snapshot stays fixed.
 
 `nofb` indicates that framebuffer or backlight nodes were unavailable.

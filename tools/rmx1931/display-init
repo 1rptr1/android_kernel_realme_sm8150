@@ -113,21 +113,34 @@ if ! echo 128 >"$light"; then
 		}')
 	fail "light:${reason:-unknown} name=$name size=${width}x${height} bits=$bits pitch=$pitch requested=128"
 fi
-# Sample the only pattern write after allowing the display to settle.
-$bb sleep 14
+# One random bit per boot, independent of display timing. Never log the UUID.
+read -r boot_id </proc/sys/kernel/random/boot_id || fail arm-unavailable
+case "$boot_id" in
+    *[02468ace]) arm=S; delay=0 ;;
+    *[13579bdf]) arm=L; delay=14 ;;
+    *) fail arm-invalid ;;
+esac
+trial="arm=$arm delay_s=$delay"
+status "drawing $trial"
+if [ "$delay" -ne 0 ]; then
+    $bb sleep "$delay" || fail "delay $trial"
+fi
 for f in /sys/kernel/debug/dri/*/debug/rmx1931_window; do
  [ -r "$f" ] || continue
  $bb cat "$f" >/dev/frame-window &
  $bb usleep 30000
  break
 done
-draw_bands || fail write
+read -r start idle </proc/uptime
+draw_bands || fail "write $trial"
+read -r end idle </proc/uptime
+trial="$trial draw_start_s=$start draw_end_s=$end"
 frame_snapshot postwrite
 frame_snapshot sent
-status "sent name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"
+status "sent name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128 $trial"
 $bb sleep 50
 frame_snapshot held
-status "held name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128"
+status "held name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128 $trial"
 # All passive data and the pre-read visual hold precede this intervention.
 out=/dev/panel-read.tmp
 echo 'RMX1931 PANEL_INTERVENTION phase=held-end timeout_s=5' >"$out"

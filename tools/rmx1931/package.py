@@ -205,7 +205,7 @@ def main():
     (folder / "config").write_bytes((build / ".config").read_bytes())
     sums = [
         package(folder, "RMX1931-RESTORE-4.14.zip", "Restore Magisk-rooted RMX1931 boot",
-                "Reboot System for Android 14.", digest(image), original),
+                "Magisk boot restored byte-for-byte. Reboot System for Android 14.", digest(image), original),
         package(folder, "RMX1931-DIAG-6.18.zip", "RMX1931 Linux 6.18 diagnostic only",
                 "Automatic TWRP return after 90 seconds. Restore 4.14 before rebooting System.",
                 ORIGINAL, image),
