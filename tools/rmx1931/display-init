@@ -113,13 +113,19 @@ if ! echo 128 >"$light"; then
 		}')
 	fail "light:${reason:-unknown} name=$name size=${width}x${height} bits=$bits pitch=$pitch requested=128"
 fi
-# One random bit per boot, independent of display timing. Never log the UUID.
-read -r boot_id </proc/sys/kernel/random/boot_id || fail arm-unavailable
-case "$boot_id" in
-    *[02468ace]) arm=S; delay=0 ;;
-    *[13579bdf]) arm=L; delay=14 ;;
-    *) fail arm-invalid ;;
-esac
+# Dedicated probe image: no S/L randomization or second intervention.
+if [ -f /early-read ]; then
+    arm=probe
+    delay=14
+else
+    # One random bit per boot, independent of display timing. Never log the UUID.
+    read -r boot_id </proc/sys/kernel/random/boot_id || fail arm-unavailable
+    case "$boot_id" in
+        *[02468ace]) arm=S; delay=0 ;;
+        *[13579bdf]) arm=L; delay=14 ;;
+        *) fail arm-invalid ;;
+    esac
+fi
 trial="arm=$arm delay_s=$delay"
 status "drawing $trial"
 if [ "$delay" -ne 0 ]; then
@@ -141,6 +147,7 @@ status "sent name=$name size=${width}x${height} bits=$bits pitch=$pitch brightne
 $bb sleep 50
 frame_snapshot held
 status "held name=$name size=${width}x${height} bits=$bits pitch=$pitch brightness=128 $trial"
+[ ! -f /early-read ] || exit 0
 # All passive data and the pre-read visual hold precede this intervention.
 out=/dev/panel-read.tmp
 echo 'RMX1931 PANEL_INTERVENTION phase=held-end timeout_s=5' >"$out"

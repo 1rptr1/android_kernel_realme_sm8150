@@ -129,6 +129,16 @@ static void sofef_power_off(struct sofef *ctx)
 	regulator_disable(ctx->vddio);
 }
 
+static void sofef_trace_rails(struct sofef *ctx, const char *phase)
+{
+	int vddio = regulator_is_enabled(ctx->vddio);
+	int lab = regulator_is_enabled(ctx->lab);
+
+	dev_info(&ctx->dsi->dev,
+		 "RMX1931 DSI_RAILS phase=%s ns=%llu vddio_enabled=%d lab_enabled=%d\n",
+		 phase, ktime_get_ns(), vddio, lab);
+}
+
 static int sofef_prepare(struct drm_panel *panel)
 {
 	struct sofef *ctx = to_sofef(panel);
@@ -144,6 +154,7 @@ static int sofef_prepare(struct drm_panel *panel)
 		return -EINVAL;
 	}
 
+	sofef_trace_rails(ctx, "before-enable");
 	ret = regulator_enable(ctx->vddio);
 	if (ret)
 		goto report;
@@ -166,6 +177,7 @@ static int sofef_prepare(struct drm_panel *panel)
 		goto fail;
 	usleep_range(1000, 2000);
 	/* Active-low reset, physical high / low / high. */
+	sofef_trace_rails(ctx, "before-reset");
 	stage = "reset";
 	ret = sofef_reset_trace(ctx, 0, true);
 	if (ret)
@@ -183,6 +195,7 @@ static int sofef_prepare(struct drm_panel *panel)
 	ret = sofef_send(ctx, sofef_on, ARRAY_SIZE(sofef_on), true);
 	if (ret)
 		goto fail;
+	sofef_trace_rails(ctx, "prepared");
 	ctx->ready = true;
 	dev_info(panel->dev, "RMX1931 panel prepared\n");
 	return 0;

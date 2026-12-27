@@ -1196,3 +1196,46 @@ returned `uid=0(root)`. Post-restore startup and root verified.
 All 24 compressed serial segments and 23 timing files matched the local
 originals. Boot12 has two segments. Verify [capture checksums](tools/rmx1931/review/boot9/CAPTURE-SHA256SUMS)
 from the archive directory with `sha256sum -c CAPTURE-SHA256SUMS`.
+
+## Early panel read — build only, 2026-12-28
+
+In the Boot9–31 archive the first held-end 0x0c read timed out (-110)
+in all eight A boots. The 15 quick completions include **unscored Boot19**:
+14 had non-A labels, of which 12 were in the balanced analysis. Boot10
+was observed live, not filmed. Completion does not validate the response
+byte, distinguish B from D or locate the fault. No DSI_RESET records
+were found; a host soft reset is not a panel reset. Buffer loss is a
+hypothesis, not an established cause.
+
+Build with `bash tools/rmx1931/check-display.sh --image --early-read`.
+[Host checksums](tools/rmx1931/review/early-read/SHA256SUMS) identify
+boot `6630d70ba7e3` and its own paired restore. Both ZIP scripts check
+DTBO `448037b45ba2`; the restore requires this diagnostic boot and
+writes the exact Magisk boot `1c86cd5d3b35`. No new flash authorized.
+
+### Protocol fixed before pilot
+
+- Separate from S/L. Every arm waits 14 s after brightness before one
+  draw. Two random boot UUID bits select one 0x0c attempt at uptime
+  1.60, 3.00 or 10.00 s, or no read. No retry or held-end series.
+- After review and explicit authorization, verify baseline and paired
+  ZIP hashes first. Film with a synchronized clock through recovery;
+  record A/B/C/D, first line and first bands before opening serial.
+  Stop on hash drift or failed 90 s recovery. Keep recovery keys ready.
+- On the first pilot verify the 8 MiB log and replay retain timestamped
+  DSI_RESET high/low/high readbacks, DSI_RAILS around prepare and
+  DSI_LANE_SAMPLE (lane status, lane-0 PHY error and timeout status).
+  Rail enable queries are not voltage measurements. Check actual probe
+  timing and control silence as arms appear. Host tests cannot prove
+  live retention or debugfs readiness. Pause if instrumentation fails.
+- Use the first ten eligible trials per arm. Require a clear film label,
+  confirmed fixed draw and complete capture. For probe arms require one
+  early 0x0c with kernel begin_ns within 100 ms of target and ret=-110
+  (predict A) or ret=1 (predict B/C/D). Log exclusions including skipped,
+  busy, late and other errors; EARLY_END captured alone is insufficient.
+  Controls require EARLY_END control and no panel read.
+- Tabulate timeout versus A separately at each time. The earliest arm
+  with at least two A and two non-A and zero mismatches is a candidate
+  for replication. Otherwise report no qualifying time, not absence of
+  an effect. Compare A fractions with the no-read control to flag possible
+  probe disturbance. Do not infer spontaneous onset from an active read.

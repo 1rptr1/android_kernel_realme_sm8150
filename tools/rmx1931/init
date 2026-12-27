@@ -16,6 +16,9 @@ serial=off
 stage_stamp() { read -r uptime idle </proc/uptime; printf '%s' "${uptime:-unknown}"; }
 echo "<5>RMX1931: stage=$boot_stage t=$(stage_stamp) pstore=$pstore_mount"
 $bb ash /return-recovery timer &
+if [ -f /early-read ]; then
+	$bb ash /early-read &
+fi
 version=$($bb uname -r)
 board=$($bb tr -d '\000' </sys/firmware/devicetree/base/model)
 echo "<5>RMX1931: $version $board"
@@ -169,7 +172,7 @@ while :; do
 	if [ "$serial" = bound ] && [ "$udc" = configured ] && [ -c /dev/ttyGS0 ]; then
 		# Retain kernel timestamps; send display trace records, not input data.
 		if [ -f /display-init ] && [ "$trace_sent" != yes ]; then
-			$bb dmesg | $bb awk '
+			$bb dmesg -s 8388608 | $bb awk '
 				/dsi_err_worker: status=/ {
 					print "RMX1931 TRACE " $0
 					next
@@ -177,7 +180,7 @@ while :; do
 				/RMX1931 DSI_STAGE=/ || /DSI DMA timeout/ || /RMX1931 SPLIT_COMMIT/ ||
 				/RMX1931 (DSI_SERIES|MDP_SERIES)/ ||
 				/RMX1931 DSI_FAST/ || /RMX1931 DSI_BUFFER/ ||
-				/RMX1931 DSI_LINK/ || /RMX1931 DSI_RESET/ ||
+				/RMX1931 DSI_LINK/ || /RMX1931 DSI_(RESET|RAILS)/ ||
 				/RMX1931 IOMMU_(PROBE|STATS|ATTACH|ROUTE|ATOS)/ ||
 				/RMX1931 DSI_KICK/ || /RMX1931 DSI_POLL/ {
 					print "RMX1931 TRACE " $0

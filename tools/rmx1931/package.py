@@ -54,7 +54,7 @@ def build_helper(path):
             "Expected a 64-bit ARM recovery helper")
 
 
-def ramdisk(build, display, helper, ufs_read):
+def ramdisk(build, display, helper, ufs_read, early=False):
     bb = OUT / "rmx1931-android17-ufs-test-installer/tools/busybox"
     require(digest(bb.read_bytes()) == BUSYBOX, "Unexpected BusyBox")
     spec = [f"dir /{d} 0755 0 0" for d in ("bin", "dev", "proc", "sys", "config")]
@@ -68,6 +68,8 @@ def ramdisk(build, display, helper, ufs_read):
     ]
     if display:
         spec.append(f"file /display-init {HERE / 'display-init'} 0755 0 0")
+    if early:
+        spec.append(f"file /early-read {HERE / 'early-read'} 0700 0 0")
     if ufs_read:
         spec.append(f"file /ufs-read {HERE / ufs_read} 0700 0 0")
     archive = subprocess.run([build / "usr/gen_init_cpio", "-"],
@@ -99,7 +101,7 @@ def make_boot(original, kernel, initrd, extra_cmdline=b""):
     struct.pack_into("<I", header, 16, len(initrd))
     # Keep the existing hardware identifiers. Enable console logging to ramoops.
     cmdline = header[64:576].split(b"\0", 1)[0]
-    cmdline += b" loglevel=7 printk.time=1 log_buf_len=1M" + extra_cmdline
+    cmdline += b" loglevel=7 printk.time=1 log_buf_len=8M" + extra_cmdline
     require(len(cmdline) < 512, "Boot command line too long")
     header[64:576] = cmdline.ljust(512, b"\0")
     image_id = hashlib.sha1()
@@ -150,11 +152,13 @@ def package(folder, name, title, result, before, image):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--display", action="store_true")
+    parser.add_argument("--early-read", action="store_true")
     probes = parser.add_mutually_exclusive_group()
     probes.add_argument("--ufs-read", dest="probe", action="store_const", const="ufs-read")
     probes.add_argument("--vendor-read", dest="probe", action="store_const", const="vendor-read")
     args = parser.parse_args()
     display = args.display
+    require(not args.early_read or display, "Early read requires --display")
     require(not (display and args.probe), "Use the storage build for read testing")
     build = OUT / ("android17-display" if display else "android17-storage")
     original = (BACKUP / "boot.img").read_bytes()
@@ -190,11 +194,15 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         helper = Path(tmp) / "recovery"
         build_helper(helper)
-        initrd = ramdisk(build, display, helper, args.probe)
+        initrd = ramdisk(build, display, helper, args.probe, args.early_read)
     # Keep the diagnostic independent of Magisk; restore the rooted bytes verbatim.
     template = TEMPLATE.read_bytes()
     require(digest(template) == TEMPLATE_SHA256, "Unexpected crDroid template")
-    image = make_boot(template, kernel, initrd)
+    extra = b" msm.rmx_early_read=1" if args.early_read else b""
+    if args.early_read:
+        require(b"rmx_early_read" in raw and b"DSI_RAILS" in raw and
+                b"DSI_LANE_SAMPLE" in raw, "Rebuild the instrumented kernel")
+    image = make_boot(template, kernel, initrd, extra)
     folder = DEST / digest(image)[:12]
     require(not folder.exists(), f"Keep existing pair intact: {folder}")
     folder.mkdir(parents=True)

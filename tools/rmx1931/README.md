@@ -173,3 +173,11 @@ on reboot; keep both restore packages on the host. If the hash is unexpected
 or recovery fails, stop the batch and recover rather than force a transition.
 At batch end install the restore paired with the currently installed image
 once; verify Magisk boot and DTBO and Android boot completion.
+
+### Early-read experiment (build only)
+
+Run `bash tools/rmx1931/check-display.sh --image --early-read` from the
+kernel root. Without the last option the display image still uses S/L
+draw timing and the held-end series. The probe image instead gates a
+single 0x0c request with a kernel parameter and selects its time or a
+no-read control in RAM. See CONTRIBUTING.md for eligibility and scoring.

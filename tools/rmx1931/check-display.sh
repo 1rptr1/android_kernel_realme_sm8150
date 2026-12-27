@@ -26,6 +26,7 @@ bash tools/rmx1931/check-readback.sh
 "${kbuild[@]}" drivers/gpu/drm/panel/panel-samsung-sofef03f-m.o \
     arch/arm64/kernel/rmx1931-display.dtb.o arch/arm64/kernel/rmx1931-fdt.o
 if [[ ${1:-} == --image ]]; then
+    shift
     "${kbuild[@]}" Image.gz modules
-    python3 tools/rmx1931/package.py --display
+    python3 tools/rmx1931/package.py --display "$@"
 fi

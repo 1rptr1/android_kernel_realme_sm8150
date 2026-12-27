@@ -1,0 +1,44 @@
+#!/bin/busybox ash
+# SPDX-License-Identifier: GPL-2.0-only
+# Independent of framebuffer readiness. Never retry a missed or busy probe.
+bb=/bin/busybox
+out=/dev/panel-read.tmp
+finish() {
+    echo "RMX1931 EARLY_END result=$1" >>"$out"
+    $bb mv "$out" /dev/panel-read
+    exit 0
+}
+read -r uuid </proc/sys/kernel/random/boot_id || uuid=
+case "$uuid" in
+    *[048c]) target=160 ;;
+    *[159d]) target=300 ;;
+    *[26ae]) target=1000 ;;
+    *[37bf]) target=none ;;
+    *) target=invalid ;;
+esac
+echo "RMX1931 EARLY_BEGIN target_cs=$target" >"$out"
+[ "$target" != invalid ] || finish invalid-arm
+[ "$target" != none ] || finish control
+read -r enabled </sys/module/msm/parameters/rmx_early_read || finish missing-mode
+[ "$enabled" = Y ] || finish wrong-mode
+
+# /proc/uptime has two fractional digits. Prefix 1 to avoid octal parsing.
+while :; do
+    read -r now idle </proc/uptime || finish missing-clock
+    cs=$(( ${now%.*} * 100 + 1${now#*.} - 100 ))
+    left=$((target - cs))
+    [ "$left" -gt 0 ] || break
+    if [ "$left" -ge 100 ]; then
+        $bb sleep $((left / 100)) || finish sleep-error
+    else
+        $bb usleep $((left * 10000)) || finish sleep-error
+    fi
+done
+echo "RMX1931 EARLY_DISPATCH uptime_s=$now" >>"$out"
+[ "$left" -ge -10 ] || finish late
+for node in /sys/kernel/debug/dri/*/debug/rmx1931_panel_read; do
+    [ -r "$node" ] || continue
+    $bb timeout 5 $bb cat "$node" >>"$out" || finish read-error
+    finish captured
+done
+finish missing-debugfs

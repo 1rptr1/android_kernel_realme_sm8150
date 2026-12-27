@@ -10,6 +10,7 @@
 #include <linux/err.h>
 #include <linux/interrupt.h>
 #include <linux/mfd/syscon.h>
+#include <linux/moduleparam.h>
 #include <linux/of.h>
 #include <linux/of_graph.h>
 #include <linux/of_irq.h>
@@ -407,6 +408,11 @@ static void dsi_trace_stage(struct msm_dsi_host *host, unsigned int stage,
 		 dsi_read(host, REG_DSI_CMD_MDP_STREAM0_TOTAL),
 		 dsi_read(host, REG_DSI_CMD_MDP_STREAM1_CTRL),
 		 dsi_read(host, REG_DSI_CMD_MDP_STREAM1_TOTAL));
+	dev_info(&host->pdev->dev,
+		 "RMX1931 DSI_LANE_SAMPLE stage=%s ns=%llu dln0_phy_err=%08x timeout_status=%08x lane_status=%08x\n",
+		 name, ktime_get_ns(), dsi_read(host, REG_DSI_DLN0_PHY_ERR),
+		 dsi_read(host, REG_DSI_TIMEOUT_STATUS),
+		 dsi_read(host, REG_DSI_LANE_STATUS));
 	if (stage == 6) {
 		dev_info(&host->pdev->dev,
 			 "RMX1931 DSI_DUMP_PHASE before-dma-setup ns=%llu\n", ktime_get_ns());
@@ -490,9 +496,13 @@ void msm_dsi_rmx1931_kick_sample(struct msm_dsi *dsi)
  * completion timeout. User space additionally applies a 5-second timeout;
  * the independent recovery watchdog remains active throughout.
  */
+static bool rmx_early_read;
+module_param(rmx_early_read, bool, 0444);
+
 void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m)
 {
 	/* Contrast first, power-mode last; no expected 0x0c value assumed. */
+	const char *phase = rmx_early_read ? "early" : "held-end";
 	static const u8 commands[] = { 0x0c, 0x05, 0x0f, 0x0e, 0x0a };
 	struct msm_dsi_host *h;
 	unsigned int i;
@@ -503,16 +513,19 @@ void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m)
 	if (!h->sofef03f_m)
 		return;
 	if (!mutex_trylock(&h->dev_mutex)) {
-		seq_puts(m, "RMX1931 PANEL_READ phase=held-end skipped=device-busy\n");
+		seq_printf(m, "RMX1931 PANEL_READ phase=%s skipped=device-busy\n",
+			   phase);
 		return;
 	}
 	if (!mutex_trylock(&h->cmd_mutex)) {
-		seq_puts(m, "RMX1931 PANEL_READ phase=held-end skipped=command-busy\n");
+		seq_printf(m, "RMX1931 PANEL_READ phase=%s skipped=command-busy\n",
+			   phase);
 		goto unlock_dev;
 	}
 	if (h->rmx_panel_read_done || !h->power_on || !h->enabled ||
 	    pm_runtime_get_if_active(&h->pdev->dev) <= 0) {
-		seq_puts(m, "RMX1931 PANEL_READ phase=held-end skipped=already-attempted-or-inactive\n");
+		seq_printf(m, "RMX1931 PANEL_READ phase=%s skipped=already-attempted-or-inactive\n",
+			   phase);
 		goto unlock_cmd;
 	}
 	h->rmx_panel_read_done = true;
@@ -547,7 +560,8 @@ void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m)
 			for (j = 0; j < ARRAY_SIZE(h->rmx_rx.rx_data); j++)
 				h->rmx_rx.rx_data[j] = dsi_read(h, REG_DSI_RDBK_DATA(j));
 		}
-		seq_printf(m, "RMX1931 PANEL_READ phase=held-end intervention=1 id=%d cmd=%02x begin_ns=%llu end_ns=%llu ret=%d len=%u data=%02x before_status=%08x before_fifo=%08x before_intr=%08x after_status=%08x after_fifo=%08x after_intr=%08x\n",
+		seq_printf(m, "RMX1931 PANEL_READ phase=%s intervention=1 id=%d cmd=%02x begin_ns=%llu end_ns=%llu ret=%d len=%u data=%02x before_status=%08x before_fifo=%08x before_intr=%08x after_status=%08x after_fifo=%08x after_intr=%08x\n",
+			   phase,
 			h->id, command, begin, ktime_get_ns(), ret,
 			ret == 1 ? 1U : 0U, response, status, fifo, intr,
 			dsi_read(h, REG_DSI_STATUS0),
@@ -557,7 +571,8 @@ void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m)
 			   command, h->rmx_rx.fifo_sent, h->rmx_rx.fifo_words[0],
 			   h->rmx_rx.fifo_words[1], h->rmx_rx.fifo_ctrl[0],
 			   h->rmx_rx.fifo_ctrl[1], dsi_read(h, REG_DSI_TEST_PATTERN_GEN_CTRL));
-		seq_printf(m, "RMX1931 PANEL_RX phase=held-end cmd=%02x tx_seen=%u tx_header=%4phN clear_seen=%u before_ctrl=%08x before_data=%08x,%08x,%08x,%08x cleared_ctrl=%08x rx_seen=%u rx_ctrl=%08x count=%u rx_data=%08x,%08x,%08x,%08x parsed_header=%4phN check=%u policy=one-byte-dcs-count4-no-ecc-check\n",
+		seq_printf(m, "RMX1931 PANEL_RX phase=%s cmd=%02x tx_seen=%u tx_header=%4phN clear_seen=%u before_ctrl=%08x before_data=%08x,%08x,%08x,%08x cleared_ctrl=%08x rx_seen=%u rx_ctrl=%08x count=%u rx_data=%08x,%08x,%08x,%08x parsed_header=%4phN check=%u policy=one-byte-dcs-count4-no-ecc-check\n",
+			   phase,
 			command, h->rmx_rx.tx_seen, h->rmx_rx.tx_header,
 			h->rmx_rx.clear_seen, before_ctrl,
 			before_data[0], before_data[1], before_data[2], before_data[3],
@@ -566,7 +581,7 @@ void msm_dsi_rmx1931_panel_read(struct msm_dsi *dsi, struct seq_file *m)
 			h->rmx_rx.rx_data[0], h->rmx_rx.rx_data[1],
 			h->rmx_rx.rx_data[2], h->rmx_rx.rx_data[3],
 			h->rmx_rx.header, h->rmx_rx.check);
-		if (ret != 1)
+		if (rmx_early_read || ret != 1)
 			break;
 	}
 	pm_runtime_put_noidle(&h->pdev->dev);
@@ -1954,7 +1969,7 @@ static void rmx1931_finish_cmd_dma(struct msm_dsi_host *h)
 /* Vendor DSI_TEST_PATTERN_GEN_CMD_DMA_INIT_VAL: physical 0x17c. */
 #define RMX1931_CMD_FIFO_DATA 0x178
 
-/* Only the held-end max-return and DCS read pair, never panel writes. */
+/* Only the diagnostic max-return and DCS read pair, never panel writes. */
 static int rmx1931_fifo_read_request(struct msm_dsi_host *h, int len)
 {
 	unsigned int n = h->rmx_rx.fifo_sent;
