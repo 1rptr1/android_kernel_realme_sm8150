@@ -1,5 +1,7 @@
 **Current restore baseline: [Magisk-rooted crDroid](#magisk-restore-baseline).** Earlier pairs are historical only.
 
+[Boot9–31: completed batch and device state](#randomized-batch-results)
+
 The contract and the table are in good shape, and the separation of passive samples from the one end-of-hold intervention is what I asked for. I can't approve the image yet, because I haven't seen the diff. The patch files are outside the repo, and my check is specifically whether the passive paths contain any writes. Please paste the incremental diff, rmx1931-diagnostic-review.patch, or commit it to the branch. The package notes and the build log would help as well.
 
 What I like
@@ -755,8 +757,7 @@ The [serial capture](tools/rmx1931/review/runs-20261224/capture-88da9df4b712/run
 is filed under 88da9df4b712 (fixed 14 s, no randomized arms). It ends at
 t=88.87 s; this alone does not confirm the timed TWRP return or restore.
 
-**Boot9: unverified.** No separate capture or film found. Sequence, image,
-delay arm, visual result and return time are unknown. Do not count as a trial.
+Boot9 was subsequently run as the first [randomized trial](#randomized-single-draw-results), not a repeat of Boot8.
 
 ## Magisk restore baseline
 
@@ -775,3 +776,423 @@ subfolder as the installed diagnostic. The installer checks DTBO but writes
 only boot. Verify both hashes above in TWRP after restore, then confirm
 Android startup and root. The new [display pair](../kernel-out/rmx1931-6.18-diagnostic/magisk-1c86cd5d3b35/e9801763e9f8/)
 was checked offline only; no flash or reboot during backup.
+
+## Randomized single draw results
+
+**First stage (Boot9–18, 2026-12-27).** See [completed extension](#randomized-batch-results).
+Neither arm met the prespecified threshold of at least four full displays
+against at most one in the other arm. The mixed-result rule calls for ten
+scored trials per arm: five more S and five more L. Report the extension
+separately. Boot8 is not part of this comparison.
+
+| Arm | A: logo stays | B: black | C: partial | D: full | Scored |
+|---|---:|---:|---:|---:|---:|
+| S — no added delay | 0 | 3 | 1 | 1 | 5 |
+| L — 14 s after brightness | 4 | 1 | 0 | 0 | 5 |
+
+Full bands appeared only on Boot10, **observed live without film**.
+Logo retention occurred only in L (4/5 versus 0/5 in S). This was not
+the primary endpoint and does not establish the cause of the failures.
+
+Serial logs exist for all ten boots, not ten complete films. Boot12's
+serial recording was interrupted and resumed; its two files represent one
+trial. Some films end before recovery. Film timestamps and kernel uptime
+were not synchronized; do not subtract one from the other to estimate
+display latency.
+
+**After Boot18:** TWRP returned automatically. Diagnostic boot
+`85cdf6cd6a5d` was still installed, DTBO was unchanged, and the paired
+restore was deferred until after Boot31 (see final results).
+
+### Preflight and trial protocol
+
+Review [installer scripts and hashes](tools/rmx1931/review/boot9/) for
+[85cdf6cd6a5d](../kernel-out/rmx1931-6.18-diagnostic/magisk-1c86cd5d3b35/85cdf6cd6a5d/).
+The .sh files are extracted for review only, not standalone installers.
+Restore ZIP SHA-256 starts 1edb8a6f, not Boot8's f9816bdb. Both ZIPs check
+the Magisk baseline DTBO above and write boot only. Restore requires this
+diagnostic or an already-restored boot. Its payload matched the entire
+Magisk backup byte for byte; it checks the payload and partition readback.
+Live TWRP 3.7.0_12-0 matched both baseline hashes. This is not an Android
+boot, root check or timed-return test.
+
+Before flashing: obtain explicit approval, verify Android 14 boot completion
+and root, return to TWRP and recheck both hashes and ZIPs. Have hardware
+recovery keys ready. Install once. Verify the 90 s recovery request against
+observed TWRP return on each trial; stop on recovery failure or hash drift.
+Reboot System from recovery for subsequent trials without reflashing.
+At batch end use only this paired restore once and verify hashes, Android
+completion and root again.
+
+The low bit of the kernel boot UUID selects S (no added wait, draw near
+2 s) or L (14 s after brightness, draw near 16 s). No redraw. Kernel,
+embedded board and config match Boot8. Film from before reboot with a
+synchronized clock in view. Save each capture separately. Before reading
+serial, record boot number, film, first line, first bands and A (logo),
+B (black), C (partial) or D (full). Then append arm, delay and draw start/end
+uptime from serial, capture name and recovery timings. USB replay may lag.
+Keep incomplete trials marked unscored, not black.
+
+Primary comparison: first five scored trials per arm, in order. Retain
+extras. Count D only; report C separately. L >=4/5 and S <=1/5 supports
+a settling benefit; the reverse favors early drawing. Otherwise inconclusive:
+mixed outcomes do not prove a panel cause. If mixed, extend to ten scored
+trials per arm and report separately. No shade reversal or display-on test.
+
+### Boot9 result — 2026-12-27
+
+Android 14 completed startup and MagiskSU 31.1 returned uid 0 before the
+batch. Installed 85cdf6cd6a5d once. Owner labelled C before unblinding;
+local test_boot9.mp4 confirms partial bands. Logo disappears around 3.27 s,
+bright edge and partial grey band visible by 4.93 s, still partial at 92 s,
+black by 94 s. No distinct earlier line or readable synchronized clock
+identified. Film time is not kernel uptime.
+
+[Run 1](tools/rmx1931/review/boot9/run1.log.gz): S, delay 0, draw at uptime
+2.20–2.35 s, last held status 89.21 s. [Host timestamps](tools/rmx1931/review/boot9/run1.timing)
+are reboot request, observer exit (+95.5 s), and recovery ADB (+107.3 s).
+Automatic TWRP return confirmed; diagnostic boot and DTBO hashes unchanged.
+Batch open, not restored. S: one C, zero D. L: no trials yet.
+
+### Boot10 — 2026-12-27
+
+**D, live observation only, no film.** Before unblinding, the owner reported
+all four bands shortly after the logo disappeared, similar in timing to
+Boot9 but full instead of partial. Exact visual latency unknown.
+
+[Run 2](tools/rmx1931/review/boot9/run2.log.gz): S, no added delay, one
+draw at uptime 2.19–2.42 s, held at 89.08 s. [Host timing](tools/rmx1931/review/boot9/run2.timing):
+observer exit +95.88 s, automatic TWRP return via ADB +108.70 s.
+No reflash; boot and DTBO verified unchanged. S: C (filmed), D (live).
+L: no trials yet. Diagnostic remains installed.
+
+### Boot11 — 2026-12-27
+
+**A — logo with a garbled line**, labelled live by the owner before
+unblinding. Boot10 remains D. Automatic TWRP return confirmed at +108 s
+via ADB; boot and DTBO unchanged. Diagnostic remains installed.
+
+[Run 3](tools/rmx1931/review/boot9/run3.log.gz): L, 14 s wait, single draw
+at uptime 16.21–16.40 s, held at 88.89 s. [Host timing](tools/rmx1931/review/boot9/run3.timing).
+Batch so far: S = C, D; L = A.
+
+Boot11 film check (local `test_boot 11.mp4`): A confirmed. Logo alone at
+3 s, bright line across logo by 4 s, both still visible at 94 s, black at
+95 s. No band pattern seen. Times are film-relative, not kernel uptime.
+
+### Boot12 — 2026-12-27
+
+**A (filmed interval)**, labelled before checking serial. Local test_boot12.mp4:
+logo at 3 s, thin bright line above the logo by 5 s. Both remain visible
+at the end (~63 s); no grey bands seen. The clip ends before recovery.
+
+Line onset between 4.0 and 4.5 s (film time). [Initial capture](tools/rmx1931/review/boot9/run4.log.gz)
+interrupted; [resumed capture](tools/rmx1931/review/boot9/run4-resumed.log.gz)
+contains TRACE_END and held status at 88.58 s: L, 14 s wait, draw at
+16.13–16.31 s kernel uptime. Treat as one trial; trace continuity unknown.
+[Host timing](tools/rmx1931/review/boot9/run4.timing): reboot, observer
+restart, automatic TWRP return (+108.26 s). Both hashes unchanged.
+S: C, D. L: A, A. Diagnostic still installed.
+
+### Boot13 — 2026-12-27
+
+**B (filmed interval)**, labelled before opening serial. Local test_boot13.mp4
+shows the logo at 4 s, black by 5 s, and no bands through the end at about
+21 s. Later display behavior is not on film.
+
+[Run 5](tools/rmx1931/review/boot9/run5.log.gz): L, 14 s wait, single draw
+at kernel uptime 16.13–16.33 s. TRACE_END present; held at 88.79 s.
+[Host timing](tools/rmx1931/review/boot9/run5.timing): observer exit +95.49 s,
+automatic TWRP return +107.51 s. Boot and DTBO hashes verified unchanged.
+S: C, D. L: A, A, B (last film short). Diagnostic remains installed.
+
+### Boot14 — 2026-12-27
+
+**B — black**, labelled before opening serial. Local test_boot14.mp4
+shows the logo at 2 s, black by 3 s through clip end (~7 s). The owner
+confirmed it remained black afterward.
+
+[Run 6](tools/rmx1931/review/boot9/run6.log.gz): S, no added delay, one
+draw at uptime 2.18–2.37 s. TRACE_END present; held at 89.15 s.
+[Host timing](tools/rmx1931/review/boot9/run6.timing): observer exit +95.52 s,
+automatic TWRP return +108.34 s. Boot and DTBO unchanged. Diagnostic
+remains installed. S: C, D, B. L: A, A, B.
+
+### Boot15 — 2026-12-27
+
+**B — black**, labelled before opening serial. Local test_boot15.mp4
+shows the logo at 7 s, black by 8 s and no bands in sampled frames
+through 50 s. Owner reported the same failure as Boot14.
+
+[Run 7](tools/rmx1931/review/boot9/run7.log.gz): S, no added delay, single
+draw at uptime 2.21–2.39 s. TRACE_END present; held at 89.12 s.
+[Host timing](tools/rmx1931/review/boot9/run7.timing): observer exit +95.54 s,
+automatic TWRP return +108.37 s. Boot and DTBO unchanged, diagnostic
+still installed. S: C, D, B, B. L: A, A, B. Neither arm can reach four
+full patterns in its first five trials; this does not exclude a timing effect.
+
+### Boot16 — 2026-12-27
+
+**A — logo stays**, scored before opening serial. Owner described a garbled
+half-band. Local test_Boot16.mp4 shows a narrow bright line above the
+retained logo by 9 s through 53 s, not a partial grey test pattern.
+
+[Run 8](tools/rmx1931/review/boot9/run8.log.gz): L, 14 s wait, draw at
+uptime 16.13–16.32 s. TRACE_END present; held at 89.06 s.
+[Host timing](tools/rmx1931/review/boot9/run8.timing): observer exit +95.85 s,
+automatic TWRP return +107.97 s. Boot and DTBO unchanged; diagnostic
+still installed. S: C, D, B, B. L: A, A, B, A.
+
+### Boot17 — 2026-12-27
+
+**A — logo stays**, scored before opening serial. Local test_boot17.mp4
+shows the logo at 2.5 s and a bright line near the bottom edge by 4 s.
+Both remain at clip end (~46.5 s). No grey bands observed.
+
+[Run 9](tools/rmx1931/review/boot9/run9.log.gz): L, 14 s wait, draw at
+uptime 16.14–16.34 s. TRACE_END present; held at 89.09 s.
+[Host timing](tools/rmx1931/review/boot9/run9.timing): observer exit +96.01 s,
+automatic TWRP return +109.63 s. Boot and DTBO unchanged; diagnostic
+still installed. S: C, D, B, B. First five L: A, A, B, A, A (0/5 D).
+
+### Boot18 — 2026-12-27
+
+**B — transient line then black**, scored before reading serial. On the
+film clock (local test_boot18.mp4), a bright line, thicker on one side, appears beneath the
+logo by 5.77 s. Both remain at 6.27 s and disappear by 6.30 s. Black
+through the last sampled frame (~60 s). No grey pattern observed.
+
+[Run 10](tools/rmx1931/review/boot9/run10.log.gz): S, no added delay, draw
+at kernel uptime 2.13–2.32 s. TRACE_END present; held at 88.88 s.
+[Host timing](tools/rmx1931/review/boot9/run10.timing): observer exit +95.68 s,
+automatic TWRP return +107.71 s. Boot and DTBO unchanged; diagnostic
+still installed. Film and kernel clocks were not synchronized.
+
+## Extension — Boot19, 2026-12-27
+
+**Unscored (B/C ambiguous), before serial review.** In test_boot19.mp4,
+a line is visible over the logo by 4 s, then black at 4.5–5 s. By 5.5 s
+a narrow bright strip flanks the notch through clip end (~30 s). No
+recognizable grey band or full pattern. No clock in frame; film times
+cannot be aligned directly to kernel uptime. Preserve as a separate trial.
+
+[Run 11](tools/rmx1931/review/boot9/run11.log.gz): S, draw at uptime
+2.11–2.36 s, held at 89.08 s. [Host timing](tools/rmx1931/review/boot9/run11.timing):
+observer exit +95.48 s, TWRP return +109.10 s. Both hashes unchanged.
+
+### Boot20 — 2026-12-27
+
+**B — black**, scored before serial review. Local test_boot20.mp4 shows
+a thin line over the logo near 15:00:06.08 UTC, a bright central line
+without the logo around 15:00:06.38, and black by 15:00:06.48. No grey
+bands in sampled frames through ~15:00:49 UTC. Clip ends before recovery.
+
+[Run 12](tools/rmx1931/review/boot9/run12.log.gz): L, 14 s wait, draw at
+uptime 16.21–16.41 s. Final three live UTC receipt times minus uptime
+give an estimated origin of 15:00:05.66 UTC, placing the draw around
+15:00:21.87–22.07 UTC (approximate, includes USB/report latency).
+The screen was already black roughly 15 s before the draw.
+[Host timing](tools/rmx1931/review/boot9/run12.timing): observer exit +95.52 s,
+automatic TWRP return +108.34 s. Boot and DTBO unchanged. Extension:
+S 0/5, L 1/5 (B); Boot19 unscored. Restore pending.
+
+### Boot21 — 2026-12-27
+
+**A — logo stays**, scored before serial review. Local test_boot21.mp4:
+a short bright line appears below the logo around 15:05:17.55 UTC
+(6.5 s into the film). Both remain at clip end (~15:06:02 UTC).
+No grey pattern observed. Recovery is outside the filmed interval.
+
+[Run 13](tools/rmx1931/review/boot9/run13.log.gz): L, draw at uptime
+16.13–16.29 s. Last three live receipt times minus uptime estimate an
+origin near 15:05:17.18 UTC, so the draw was around 15:05:33.31–33.47
+UTC (subject to report and USB latency). Line onset preceded the draw
+by about 16 s. [Host timing](tools/rmx1931/review/boot9/run13.timing):
+observer exit +95.98 s, automatic TWRP return +108.10 s. Both hashes
+unchanged. Extension: S 0/5, L 2/5 (B, A). Restore pending.
+
+### Boot22 — 2026-12-27
+
+**B — black**, scored before serial review. Local `_test_boot22.mp4`:
+thin line beside logo by 15:08:07.83 UTC, black by 15:08:08.30.
+No grey bands seen through ~15:08:45.5 UTC. Clip ends before recovery.
+
+[Run 14](tools/rmx1931/review/boot9/run14.log.gz): S, draw at uptime
+2.17–2.33 s. Last three live receipt times minus uptime estimate an origin
+near 15:08:07.48 UTC, placing the draw around 15:08:09.65–09.81 UTC
+(subject to USB/report latency). Black about 1.35 s before estimated draw.
+[Host timing](tools/rmx1931/review/boot9/run14.timing): observer exit +95.51 s,
+automatic TWRP return +107.34 s. Both hashes unchanged. Extension:
+S 1/5 (B), L 2/5 (B, A). Restore pending.
+
+### Boot23 — 2026-12-27
+
+**A — logo stays**, scored before serial review. Local test_boot23.mp4:
+green line appears between 15:10:56.27 and 15:10:56.37 UTC. Logo and
+line remain through clip end (~15:11:29 UTC); no grey bands seen.
+
+[Run 15](tools/rmx1931/review/boot9/run15.log.gz): L, draw at uptime
+16.13–16.32 s. Final three live receipt times minus uptime estimate an
+origin near 15:10:55.99 UTC, placing the draw around 15:11:12.12–12.31
+UTC (subject to USB/report latency), about 16 s after the first line.
+[Host timing](tools/rmx1931/review/boot9/run15.timing): observer exit
++96.32 s. ADB wait interrupted; separate check found TWRP by +116.83 s,
+not an exact return time. Both hashes unchanged. Extension: S 1/5 (B),
+L 3/5 (B, A, A). Restore pending.
+
+### Boot24 — 2026-12-27
+
+**B — black**, scored before serial review. Local test_boot24.mp4:
+logo visible at 15:13:41.64 UTC, black by 15:13:41.74. No distinct line
+or grey bands seen in sampled frames through clip end (~15:14:20.55 UTC).
+
+[Run 16](tools/rmx1931/review/boot9/run16.log.gz): S, draw at uptime
+2.12–2.29 s. Final three live receipt times minus uptime estimate an
+origin near 15:13:40.96 UTC, placing the draw around 15:13:43.08–43.25
+UTC (subject to USB/report latency), about 1.4 s after black onset.
+[Host timing](tools/rmx1931/review/boot9/run16.timing): observer exit
++95.64 s, automatic TWRP return +108.46 s. Both hashes unchanged.
+Extension: S 2/5 (B, B), L 3/5 (B, A, A). Restore pending.
+
+### Boot25 — 2026-12-27
+
+**A — logo stays**, scored before serial review. Local test_boot25.mp4:
+bright line appears between 15:16:18.97 and 15:16:19.07 UTC. Both logo
+and line persist through clip end (~15:16:51.34 UTC). No grey bands seen.
+
+[Run 17](tools/rmx1931/review/boot9/run17.log.gz): L, draw at uptime
+16.13–16.32 s. Final three live receipt times minus uptime estimate an
+origin near 15:16:18.72 UTC, placing the draw around 15:16:34.85–35.04
+UTC (subject to USB/report latency), about 16 s after line onset.
+[Host timing](tools/rmx1931/review/boot9/run17.timing): observer exit
++95.85 s. Original wait interrupted; separate check confirmed TWRP by
++109.63 s. Both hashes unchanged. Extension: S 2/5 (B, B), L 4/5
+(B, A, A, A). Restore pending.
+
+### Boot26 — 2026-12-27
+
+**C — partial bands**, scored before serial review. Local test_boot26.mp4:
+line appears 15:19:01.03–01.13 UTC, black by 01.63, partial pattern
+appears 15:19:03.11–03.21 UTC (~2.1 s after first line). Two broad grey
+bands and a narrow brighter strip persist through clip end (~15:19:31.60).
+The brightest quarter is not fully displayed. Not D.
+
+[Run 18](tools/rmx1931/review/boot9/run18.log.gz): S, draw at uptime
+2.18–2.40 s. Last three live receipt times minus uptime estimate an origin
+near 15:19:00.72 UTC, placing the draw around 15:19:02.90–03.12 UTC.
+Pattern onset coincides with draw completion within film and USB timing
+uncertainty. [Host timing](tools/rmx1931/review/boot9/run18.timing):
+observer exit +95.48 s; resumed ADB wait confirmed TWRP at +108.22 s.
+Both hashes unchanged. Extension: S 3/5 (B, B, C), L 4/5 (B, A, A, A).
+Restore pending.
+
+### Boot27 — 2026-12-27
+
+**A — logo stays**, scored before serial review. Local test_boot27.mp4:
+bright line near USB end appears between 15:21:42.57 and 15:21:42.67 UTC.
+Both persist through clip end (~15:22:15.15 UTC); no grey bands seen.
+
+[Run 19](tools/rmx1931/review/boot9/run19.log.gz): S, draw at uptime
+2.16–2.36 s. Final three live receipt times minus uptime estimate an
+origin near 15:21:42.24 UTC, placing the draw around 15:21:44.40–44.60
+UTC (subject to USB/report latency), about 1.8 s after line onset.
+First scored S trial with logo retention. [Host timing](tools/rmx1931/review/boot9/run19.timing):
+observer exit +96.17 s. Wait interrupted; separate check confirmed TWRP
+by +111.22 s. Both hashes unchanged. Extension: S 4/5 (B, B, C, A),
+L 4/5 (B, A, A, A). Restore pending.
+
+### Boot28 — 2026-12-27
+
+**B — black**, scored before serial review. Local test_Boot28.mp4:
+bright line appears above logo between 15:24:23.57 and 23.67 UTC.
+Both disappear by 15:24:24.18. No bands seen through ~15:24:56.66 UTC.
+
+[Run 20](tools/rmx1931/review/boot9/run20.log.gz): S, draw at uptime
+2.20–2.35 s. Final three live receipt times minus uptime estimate an
+origin near 15:24:23.24 UTC, placing the draw around 15:24:25.44–25.59
+UTC (subject to USB/report latency), about 1.3 s after black onset.
+[Host timing](tools/rmx1931/review/boot9/run20.timing): observer exit
++95.54 s, automatic TWRP return +108.37 s. Both hashes unchanged.
+Extension: S 5/5 (B, B, C, A, B), L 4/5 (B, A, A, A). Keep any further
+S runs separate from the first ten scored S trials. Restore pending.
+
+### Boot29 — 2026-12-27
+
+**B — black**, scored before serial review. Local test_boot29.mp4:
+bright line appears between 15:27:01.49 and 01.59 UTC. Logo and line
+disappear by 15:27:02.09. No bands seen through ~15:27:33.56 UTC.
+
+[Run 21](tools/rmx1931/review/boot9/run21.log.gz): extra S, draw at uptime
+2.11–2.29 s. Final three live receipt times minus uptime estimate an origin
+near 15:27:01.28 UTC, placing the draw around 15:27:03.39–03.57 UTC
+(subject to USB/report latency), about 1.3 s after black onset.
+[Host timing](tools/rmx1931/review/boot9/run21.timing): observer exit
++95.50 s, automatic TWRP return +108.12 s. Both hashes unchanged.
+Excluded from first ten S by design; still need one L. Restore pending.
+
+### Boot30 — 2026-12-27
+
+**D — full pattern**, scored before serial review. Local test_boot30.mp4:
+logo visible at 15:29:40.93 UTC, black by 41.03. No separate first line
+identified. Four roughly equal quarters (near-black to light grey) appear
+between 15:29:42.63 and 42.73 UTC and persist through ~15:30:13.03.
+Thin bright strips flank the notch; D describes coverage, not perfection.
+
+[Run 22](tools/rmx1931/review/boot9/run22.log.gz): extra S, draw at uptime
+2.14–2.36 s. Final three live receipt times minus uptime estimate an origin
+near 15:29:40.22 UTC, placing the draw around 15:29:42.36–42.58 UTC.
+Onset was close to draw completion; USB and camera latency limit precision.
+[Host timing](tools/rmx1931/review/boot9/run22.timing): observer exit
++95.49 s, automatic TWRP return +108.32 s. Both hashes unchanged.
+First synchronized filmed D in this batch. Keep outside the first ten S,
+like Boot29. Still need one L. Restore pending.
+
+### Boot31 — 2026-12-27
+
+**B — black**, scored before serial review. Local test_Boot31.mp4:
+logo disappears around 15:32:29.5 UTC. No distinct line or grey bands
+seen in sampled frames through clip end (~15:33:03 UTC).
+
+[Run 23](tools/rmx1931/review/boot9/run23.log.gz): L, draw at uptime
+16.15–16.35 s. Final three live receipt times minus uptime estimate an
+origin near 15:32:28.74 UTC, placing the draw around 15:32:44.89–45.09
+UTC (subject to USB/report latency), about 15.4 s after black onset.
+[Host timing](tools/rmx1931/review/boot9/run23.timing): observer exit
++95.82 s, automatic TWRP return +108.64 s. Both diagnostic hashes matched.
+
+## Randomized batch results
+
+23 boots, 20 included. Boot19 was ambiguous; Boot29 (B) and Boot30 (D)
+were extra S trials after ten scored S. The only included D was observed
+live without film (Boot10). Boot30 independently shows full coverage on
+film with a single early draw. No L trial showed full or partial bands.
+
+| Stage | Arm | A | B | C | D | Total |
+|---|---|---:|---:|---:|---:|---:|
+| First | S | 0 | 3 | 1 | 1 | 5 |
+| First | L | 4 | 1 | 0 | 0 | 5 |
+| Extension | S | 1 | 3 | 1 | 0 | 5 |
+| Extension | L | 3 | 2 | 0 | 0 | 5 |
+| Combined | S | 1 | 6 | 2 | 1 | 10 |
+| Combined | L | 7 | 3 | 0 | 0 | 10 |
+
+Neither delay reliably produced full bands. Logo retention differed
+(7/10 L versus 1/10 S), an exploratory observation, not proof of cause.
+Boot26 and Boot30 show why early black alone cannot be the final label:
+partial and full patterns respectively appeared near draw completion.
+
+### Post-batch restore and archive
+
+After Boot31 the paired restore ZIP (SHA-256 prefix `1edb8a6f`) was
+verified on host and phone. The payload matched the saved Magisk boot
+byte for byte. TWRP installed it once and verified readback. Independent
+partition hashes matched the [Magisk baseline](#magisk-restore-baseline):
+boot `1c86cd5d3b35`, DTBO `448037b45ba2`. The diagnostic is no longer
+installed. On 2026-12-28 both full hashes matched again in TWRP.
+After a normal reboot without reflashing, Android 14 reported
+`sys.boot_completed=1`, `su -v` returned `31.1:MAGISKSU`, and `su -c id`
+returned `uid=0(root)`. Post-restore startup and root verified.
+
+All 24 compressed serial segments and 23 timing files matched the local
+originals. Boot12 has two segments. Verify [capture checksums](tools/rmx1931/review/boot9/CAPTURE-SHA256SUMS)
+from the archive directory with `sha256sum -c CAPTURE-SHA256SUMS`.
