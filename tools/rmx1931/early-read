@@ -1,6 +1,6 @@
 #!/bin/busybox ash
 # SPDX-License-Identifier: GPL-2.0-only
-# Independent of framebuffer readiness. Never retry a missed or busy probe.
+# Started only after successful display-on and brightness. Never retry a missed or busy probe.
 bb=/bin/busybox
 out=/dev/panel-read.tmp
 finish() {
@@ -10,13 +10,14 @@ finish() {
 }
 read -r uuid </proc/sys/kernel/random/boot_id || uuid=
 case "$uuid" in
-    *[048c]) target=160 ;;
+    *[048c]) target=600 ;;
     *[159d]) target=300 ;;
     *[26ae]) target=1000 ;;
     *[37bf]) target=none ;;
     *) target=invalid ;;
 esac
-echo "RMX1931 EARLY_BEGIN target_cs=$target" >"$out"
+echo "RMX1931 EARLY_BEGIN target_cs=$target brightness_done_s=${1:-unknown}" >"$out"
+[ -n "$1" ] || finish missing-brightness
 [ "$target" != invalid ] || finish invalid-arm
 [ "$target" != none ] || finish control
 read -r enabled </sys/module/msm/parameters/rmx_early_read || finish missing-mode

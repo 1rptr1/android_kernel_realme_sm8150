@@ -115,6 +115,9 @@ if ! echo 128 >"$light"; then
 fi
 # Dedicated probe image: no S/L randomization or second intervention.
 if [ -f /early-read ]; then
+    # The synchronous brightness write above must complete before any BTA.
+    read -r ready_s idle </proc/uptime || fail probe-clock
+    $bb ash /early-read "$ready_s" &
     arm=probe
     delay=14
 else

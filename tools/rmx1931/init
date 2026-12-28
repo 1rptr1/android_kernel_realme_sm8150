@@ -16,9 +16,6 @@ serial=off
 stage_stamp() { read -r uptime idle </proc/uptime; printf '%s' "${uptime:-unknown}"; }
 echo "<5>RMX1931: stage=$boot_stage t=$(stage_stamp) pstore=$pstore_mount"
 $bb ash /return-recovery timer &
-if [ -f /early-read ]; then
-	$bb ash /early-read &
-fi
 version=$($bb uname -r)
 board=$($bb tr -d '\000' </sys/firmware/devicetree/base/model)
 echo "<5>RMX1931: $version $board"

@@ -181,3 +181,7 @@ kernel root. Without the last option the display image still uses S/L
 draw timing and the held-end series. The probe image instead gates a
 single 0x0c request with a kernel parameter and selects its time or a
 no-read control in RAM. See CONTRIBUTING.md for eligibility and scoring.
+
+After Boot32, only display-init launches the probe, after the brightness
+write succeeds. Targets are absolute uptime 3, 6, 10 s or no read.
+The old 1.6 s image must not be used for this revised series.

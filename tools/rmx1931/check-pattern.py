@@ -24,7 +24,9 @@ def check_arm(bit, arm, delay):
         script = script.replace("/proc/sys/kernel/random/boot_id", str(root / "boot_id"))
         script = script.replace("/early-read", str(root / "early-read"))
         if arm == "probe":
-            (root / "early-read").touch()
+            (root / "early-read").write_text(
+                f'echo "$1 $(cat {light})" >>{root / "launch"}\n')
+            script += "\nwait\n"
         assert "/sys/" not in script and "/dev/fb" not in script
         for name, value in dict(name="msm-kmsdrmfb", virtual_size="1080,2400",
                                 bits_per_pixel="32", stride="4352").items():
@@ -47,6 +49,8 @@ def check_arm(bit, arm, delay):
         assert light.read_text().strip() == "128"
         if arm == "probe":
             assert not (root / "panel-read").exists()
+            assert (root / "launch").read_text().split()[1:] == ["128"]
+            (root / "launch").unlink()
         else:
             intervention = (root / "panel-read").read_text()
             assert "phase=held-end timeout_s=5" in intervention
@@ -76,6 +80,7 @@ def check_arm(bit, arm, delay):
             assert subprocess.run(["busybox", "ash"], input=failed, text=True).returncode == 1
             assert fb.read_bytes() == b"untouched"
             assert status.read_text().startswith(f"light:{reason}:unseen name=msm-kmsdrmfb ")
+        assert not (root / "launch").exists()
 check_arm("0", "S", 0)
 check_arm("f", "L", 14)
 check_arm("0", "probe", 14)
@@ -91,6 +96,7 @@ assert result == "pkt1-9e:-110", result
 
 # The one-shot USB replay must retain the otherwise unprefixed error worker.
 init_source = Path(__file__).with_name("init").read_text()
+assert "/early-read" not in init_source
 filter_start = init_source.index("\n\t\t\t\t/dsi_err_worker: status=/")
 filter_end = init_source.index("\n\t\t\t' >/dev/ttyGS0", filter_start)
 replay = subprocess.check_output(
@@ -116,14 +122,15 @@ with tempfile.TemporaryDirectory() as temp:
         node.mkdir(parents=True)
         (node / "rmx1931_panel_read").write_text(f"sample{i}\n")
     for bit, now, target, result, mode in [
-            ("0", "1.60", 160, "captured", "Y"), ("1", "3.00", 300, "captured", "Y"),
-            ("2", "10.08", 1000, "captured", "Y"), ("3", "0.01", "none", "control", "Y"),
-            ("c", "1.71", 160, "late", "Y"), ("d", "3.00", 300, "wrong-mode", "N")]:
+            ("0", "6.00", 600, "captured", "Y"), ("1", "3.00", 300, "captured", "Y"),
+            ("2", "10.08", 1000, "captured", "Y"), ("3", "2.45", "none", "control", "Y"),
+            ("c", "6.11", 600, "late", "Y"), ("d", "3.00", 300, "wrong-mode", "N")]:
         (root / "id").write_text(bit + "\n")
         (root / "clock").write_text(now + " 0\n")
         (root / "mode").write_text(mode + "\n")
-        subprocess.run(["busybox", "ash"], input=script, text=True, check=True, timeout=3)
+        subprocess.run(["busybox", "ash", "-s", "2.40"], input=script, text=True, check=True, timeout=3)
         output = (root / "result").read_text()
+        assert "brightness_done_s=2.40" in output
         assert f"target_cs={target}" in output and f"result={result}" in output, output
         assert output.count("sample") == int(result == "captured") and "sample1" not in output
 print("PASS: isolated early-read arms, control, late and mode guards")

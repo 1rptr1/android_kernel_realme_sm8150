@@ -1239,3 +1239,38 @@ writes the exact Magisk boot `1c86cd5d3b35`. No new flash authorized.
   for replication. Otherwise report no qualifying time, not absence of
   an effect. Compare A fractions with the no-read control to flag possible
   probe disturbance. Do not infer spontaneous onset from an active read.
+
+### Boot32 pilot — 2026-12-28, excluded; pause batch
+
+Blind visual A over the recorded interval (test_boot32.mp4, 43.70 s).
+Logo retained, thin line first seen between film 9.0 and 9.5 s
+(11:23:17.15–17.65 UTC); no bands through 43.53 s. Film ends before
+recovery. Reboot 11:23:12.096 UTC, observer exit +95.71 s, TWRP ADB
++108.74 s. Diagnostic 6630d70ba7e3 and DTBO 448037b45ba2 verified
+after return; paired restore not yet performed.
+
+Reset raw 1/0/1 at kernel 0.934116/0.940020/0.951055 s (all ret=0).
+VDDIO query -22 before enable (unknown), both rails reported enabled
+before reset and after prepare. Eight lane samples through 1.189 s had
+zero lane-0 PHY errors and timeout status. The 1.60 s arm issued 0x0c
+at 1.615605 s, timed out after 201.52 ms (-110, status 0x13, no RX).
+Display-on 0x29 then timed out (DMA diagnostic 2.607 s); brightness
+setup failed and only prewrite was captured. No fixed draw, so this
+is not a scored prediction. The probe preceded display-on and may
+have disrupted it. Review probe ordering before another run.
+
+### Revised pilot — build only, not installed
+
+[Boot32 capture](tools/rmx1931/review/boot32/) shows a DMA trigger
+at 2.276804 s after the read ended at 1.817125 s. The old init ran
+the probe independently of brightness. This ordering permits interference;
+it does not establish that the probe caused the timeout.
+
+Revised image `6b53917fa1fe` retains the same kernel. Only display-init
+launches the probe after successful synchronous display-on and brightness.
+Record brightness_done_s and require it before dispatch. Replace 1.60 s
+with 6.00 s: use 3, 6, 10 s absolute uptime and no-read control, with
+the same 14 s delay and scoring rules above. Start fresh, excluding Boot32.
+Before changing images, use Boot32's own restore (8a9a69abf6ae) and
+verify the Magisk baseline. The revised restore (19bc5204cb79) only
+accepts the revised diagnostic. No flash or restore in this build step.
